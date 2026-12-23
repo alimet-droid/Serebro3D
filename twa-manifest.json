@@ -1,0 +1,57 @@
+{
+  "packageId": "com.serebrovaskuler.atlas",
+  "host": "YAYINLANAN_DOMAIN_ADRESINIZ",
+  "name": "SerebroVasküler 3D",
+  "launcherName": "NöroVasküler",
+  "display": "standalone",
+  "themeColor": "#0D131F",
+  "themeColorDark": "#0D131F",
+  "navigationColor": "#0D131F",
+  "navigationColorDark": "#0D131F",
+  "navigationDividerColor": "#1E293B",
+  "navigationDividerColorDark": "#1E293B",
+  "backgroundColor": "#090E17",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://YAYINLANAN_DOMAIN_ADRESINIZ/pwa-512x512.png",
+  "maskableIconUrl": "https://YAYINLANAN_DOMAIN_ADRESINIZ/pwa-maskable-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "serebrovaskuler"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "3D Damar ve Akış",
+      "shortName": "3D Akış",
+      "url": "/?tab=vascular",
+      "chosenIconUrl": "https://YAYINLANAN_DOMAIN_ADRESINIZ/pwa-192x192.png"
+    },
+    {
+      "name": "Nörolojik Bulgu Haritası",
+      "shortName": "Harita",
+      "url": "/?tab=map",
+      "chosenIconUrl": "https://YAYINLANAN_DOMAIN_ADRESINIZ/pwa-192x192.png"
+    },
+    {
+      "name": "MR ve BT Kesitler",
+      "shortName": "MR / BT",
+      "url": "/?tab=imaging",
+      "chosenIconUrl": "https://YAYINLANAN_DOMAIN_ADRESINIZ/pwa-192x192.png"
+    },
+    {
+      "name": "Vasküler Sendromlar",
+      "shortName": "Sendromlar",
+      "url": "/?tab=syndromes",
+      "chosenIconUrl": "https://YAYINLANAN_DOMAIN_ADRESINIZ/pwa-192x192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://YAYINLANAN_DOMAIN_ADRESINIZ/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "orientation": "default",
+  "fingerprints": []
+}

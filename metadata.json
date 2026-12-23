@@ -1,0 +1,6 @@
+{
+  "name": "SerebroVasküler 3D",
+  "description": "Beyin arterleri 3D kan akışı modellemesi, vasküler tıkanıklık ve iskemi simülasyonu, nörolojik bulgu-lezyon eşleştirme haritası ve serebrovasküler sendrom atlası.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

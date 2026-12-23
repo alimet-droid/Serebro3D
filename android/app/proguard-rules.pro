@@ -1,0 +1,2 @@
+-keep class com.serebrovaskuler.atlas.data.** { *; }
+-keep class com.serebrovaskuler.atlas.gl.** { *; }
