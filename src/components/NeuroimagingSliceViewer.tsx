@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowRight, Columns, Layers } from 'lucide-react';
+import { Activity, ArrowRight, Eye, Layers, Sparkles } from 'lucide-react';
 import {
   ARTERIES,
   ArteryId,
@@ -10,12 +10,12 @@ import {
 import {
   AXIAL_SLICE_LEVELS,
   AxialSliceLevelId,
-  IMAGING_MODALITIES,
-  ImagingModality,
   SLICE_LESION_ZONES,
   SliceLesionZone,
   getPreferredSliceLevel,
 } from '../data/neuroimagingData';
+
+type DiffusionDisplayMode = 'combined' | 'dwi' | 'territory';
 
 interface NeuroimagingSliceViewerProps {
   occludedArteries: Set<ArteryId>;
@@ -27,358 +27,482 @@ interface NeuroimagingSliceViewerProps {
   onOpenFullImaging?: () => void;
 }
 
-interface ModalityPalette {
-  bg: string;
-  skullStroke: string;
-  skullFill: string;
-  parenchymaFill: string;
-  whiteMatterFill: string;
-  csfFill: string;
-  deepNucleiFill: string;
-  lesionFill: string;
-  lesionStroke: string;
-  lesionOpacity: number;
-  glowColor: string;
-  showHyperdenseVessel: boolean;
-}
+const DISPLAY_MODES: { id: DiffusionDisplayMode; label: string }[] = [
+  { id: 'combined', label: 'Difüzyon + Alan' },
+  { id: 'dwi', label: 'Sadece Difüzyon (DWI)' },
+  { id: 'territory', label: 'Etkilenen Alan' },
+];
 
-const MODALITY_PALETTES: Record<ImagingModality, ModalityPalette> = {
-  ct: {
-    bg: '#05070b',
-    skullStroke: '#f1f5f9',
-    skullFill: '#d8e0ea',
-    parenchymaFill: '#5c6674',
-    whiteMatterFill: '#47505d',
-    csfFill: '#11161f',
-    deepNucleiFill: '#647080',
-    lesionFill: '#242b35', // Hypodense ischemic tissue on NCCT
-    lesionStroke: '#94a3b8',
-    lesionOpacity: 0.84,
-    glowColor: '#1e293b',
-    showHyperdenseVessel: true,
-  },
-  dwi: {
-    bg: '#04060a',
-    skullStroke: '#1e2430',
-    skullFill: '#11151d',
-    parenchymaFill: '#3b4250',
-    whiteMatterFill: '#323845',
-    csfFill: '#0b0f16',
-    deepNucleiFill: '#404856',
-    lesionFill: '#f8fafc', // Bright hyperintense diffusion restriction
-    lesionStroke: '#ffffff',
-    lesionOpacity: 0.94,
-    glowColor: '#e2e8f0',
-    showHyperdenseVessel: false,
-  },
-  adc: {
-    bg: '#04060a',
-    skullStroke: '#252c38',
-    skullFill: '#141923',
-    parenchymaFill: '#778190',
-    whiteMatterFill: '#687282',
-    csfFill: '#d4dce6', // Bright CSF on ADC map
-    deepNucleiFill: '#6f7989',
-    lesionFill: '#10141c', // Dark hypointense ADC drop
-    lesionStroke: '#38bdf8',
-    lesionOpacity: 0.9,
-    glowColor: '#0f172a',
-    showHyperdenseVessel: false,
-  },
-  flair: {
-    bg: '#04060a',
-    skullStroke: '#303948',
-    skullFill: '#1c2330',
-    parenchymaFill: '#556070',
-    whiteMatterFill: '#424c5c',
-    csfFill: '#0c1018', // Suppressed dark CSF on FLAIR
-    deepNucleiFill: '#4b5668',
-    lesionFill: '#dbe7f5', // Hyperintense subacute edema on FLAIR
-    lesionStroke: '#bae6fd',
-    lesionOpacity: 0.82,
-    glowColor: '#93c5fd',
-    showHyperdenseVessel: false,
-  },
-};
-
-interface SingleAxialSliceSVGProps {
+interface HighDetailDiffusionSVGProps {
   level: AxialSliceLevelId;
-  modality: ImagingModality;
+  displayMode: DiffusionDisplayMode;
   activeTerritoryIds: Set<TerritoryId>;
+  occludedTerritoryIds: Set<TerritoryId>;
   selectedTerritoryId: TerritoryId | null;
+  showLabels?: boolean;
   onClickZone?: (zone: SliceLesionZone) => void;
-  compact?: boolean;
 }
 
-const SingleAxialSliceSVG: React.FC<SingleAxialSliceSVGProps> = ({
+/**
+ * High-Detail Large Axial Diffusion MRI (DWI b1000) + Affected Vascular Territory SVG.
+ * Uses a 560x560 coordinate frame for crisp anatomical rendering; existing 360x360 territory
+ * paths are scaled smoothly via a transform group (scale 560/360 = 1.5556).
+ */
+const HighDetailDiffusionSVG: React.FC<HighDetailDiffusionSVGProps> = ({
   level,
-  modality,
+  displayMode,
   activeTerritoryIds,
+  occludedTerritoryIds,
   selectedTerritoryId,
+  showLabels = true,
   onClickZone,
-  compact = false,
 }) => {
-  const p = MODALITY_PALETTES[modality];
   const levelZones = SLICE_LESION_ZONES.filter((z) => z.sliceLevel === level);
-  const filterId = `rad-blur-${modality}-${level}`;
+  const dwiGlowId = `dwi-glow-${level}`;
+  const areaGlowId = `area-glow-${level}`;
+  const showDwi = displayMode === 'combined' || displayMode === 'dwi';
+  const showTerritory = displayMode === 'combined' || displayMode === 'territory';
 
   return (
     <svg
-      viewBox="0 0 360 360"
+      viewBox="0 0 560 560"
       className="w-full h-full select-none"
       role="img"
-      aria-label={`${level} ${modality.toUpperCase()} aksiyel kesit`}
+      aria-label={`${level} yüksek çözünürlüklü Difüzyon MR kesiti`}
     >
       <defs>
-        <filter id={filterId} x="-25%" y="-25%" width="150%" height="150%">
-          <feGaussianBlur stdDeviation={modality === 'dwi' ? '4.5' : '2.8'} result="blur" />
+        <filter id={dwiGlowId} x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="8" result="blurOuter" />
+          <feGaussianBlur stdDeviation="3" result="blurInner" />
+          <feMerge>
+            <feMergeNode in="blurOuter" />
+            <feMergeNode in="blurInner" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id={areaGlowId} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="4" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        <radialGradient id="dwi-brain-vignette" cx="50%" cy="50%" r="52%">
+          <stop offset="0%" stopColor="#141b28" />
+          <stop offset="82%" stopColor="#070b12" />
+          <stop offset="100%" stopColor="#030509" />
+        </radialGradient>
+        <radialGradient id="cortex-grad" cx="50%" cy="48%" r="52%">
+          <stop offset="0%" stopColor="#525d70" />
+          <stop offset="78%" stopColor="#465062" />
+          <stop offset="100%" stopColor="#3c4556" />
+        </radialGradient>
       </defs>
 
-      <rect width="360" height="360" fill={p.bg} rx="8" />
+      {/* Deep Radiologic Background */}
+      <rect width="560" height="560" fill="url(#dwi-brain-vignette)" rx="14" />
 
-      {/* Outer Cranial Vault / Skull Bone Ring */}
+      {/* Outer Cranium / Scalp Soft Tissue Contour */}
       <ellipse
-        cx="180"
-        cy="182"
-        rx="132"
-        ry="146"
-        fill={p.skullFill}
-        stroke={p.skullStroke}
-        strokeWidth={modality === 'ct' ? '8' : '2.5'}
+        cx="280"
+        cy="284"
+        rx="212"
+        ry="232"
+        fill="#0d131e"
+        stroke="#222d3f"
+        strokeWidth="4"
+      />
+      <ellipse
+        cx="280"
+        cy="284"
+        rx="202"
+        ry="221"
+        fill="#070b12"
+        stroke="#182131"
+        strokeWidth="2"
       />
 
-      {/* Subarachnoid CSF Space */}
-      <ellipse cx="180" cy="182" rx="124" ry="137" fill={p.csfFill} />
-
-      {/* Brain Parenchyma Contour per Axial Level */}
+      {/* Detailed Axial Brain Parenchyma per Anatomical Level */}
       {level === 'high_convexity' && (
         <g>
-          {/* Cerebral hemispheres */}
+          {/* Left & Right Hemispheres Cortical Ribbon */}
           <path
-            d="M 176 58 C 118 62, 68 112, 66 182 C 64 246, 108 302, 176 306 Z"
-            fill={p.parenchymaFill}
+            d="M 274 84 C 180 90, 102 168, 98 282 C 95 384, 166 474, 274 480 Z"
+            fill="url(#cortex-grad)"
           />
           <path
-            d="M 184 58 C 242 62, 292 112, 294 182 C 296 246, 252 302, 184 306 Z"
-            fill={p.parenchymaFill}
+            d="M 286 84 C 380 90, 458 168, 462 282 C 465 384, 394 474, 286 480 Z"
+            fill="url(#cortex-grad)"
           />
-          {/* Centrum semiovale white matter */}
-          <ellipse cx="136" cy="182" rx="34" ry="74" fill={p.whiteMatterFill} opacity="0.85" />
-          <ellipse cx="224" cy="182" rx="34" ry="74" fill={p.whiteMatterFill} opacity="0.85" />
-          {/* Interhemispheric falx */}
-          <line x1="180" y1="54" x2="180" y2="308" stroke={p.csfFill} strokeWidth="4" />
-          {/* Cortical sulci */}
-          <g stroke={p.csfFill} strokeWidth="2.5" fill="none" strokeLinecap="round">
-            <path d="M 88 124 Q 112 132, 122 146" />
-            <path d="M 272 124 Q 248 132, 238 146" />
-            <path d="M 74 182 Q 100 184, 114 196" />
-            <path d="M 286 182 Q 260 184, 246 196" />
-            <path d="M 92 246 Q 118 240, 128 228" />
-            <path d="M 268 246 Q 242 240, 232 228" />
+          {/* Centrum Semiovale Deep White Matter */}
+          <ellipse cx="206" cy="282" rx="64" ry="128" fill="#323a48" opacity="0.92" />
+          <ellipse cx="354" cy="282" rx="64" ry="128" fill="#323a48" opacity="0.92" />
+          {/* Interhemispheric Falx Cerebri */}
+          <line x1="280" y1="78" x2="280" y2="486" stroke="#060910" strokeWidth="6" />
+          <line x1="280" y1="86" x2="280" y2="478" stroke="#1e293b" strokeWidth="1.2" />
+
+          {/* Detailed Gyral / Sulcal Foldings & Central Sulcus (Hand Knob Omega) */}
+          <g stroke="#0b101b" strokeWidth="4.2" fill="none" strokeLinecap="round">
+            {/* Superior & Middle Frontal Sulci */}
+            <path d="M 136 168 Q 176 182, 198 212" />
+            <path d="M 424 168 Q 384 182, 362 212" />
+            <path d="M 164 126 Q 198 150, 214 176" />
+            <path d="M 396 126 Q 362 150, 346 176" />
+            {/* Central Sulcus (Prominent with Omega Hand-Knob) */}
+            <path d="M 106 276 Q 152 278, 174 294 Q 194 310, 224 298" strokeWidth="5.2" />
+            <path d="M 454 276 Q 408 278, 386 294 Q 366 310, 336 298" strokeWidth="5.2" />
+            {/* Postcentral & Parietal Sulci */}
+            <path d="M 122 364 Q 168 358, 196 340" />
+            <path d="M 438 364 Q 392 358, 364 340" />
+            <path d="M 162 426 Q 196 408, 218 386" />
+            <path d="M 398 426 Q 364 408, 342 386" />
+            {/* Paracentral Lobule Medial Sulci */}
+            <path d="M 274 286 Q 250 288, 236 300" strokeWidth="3.2" />
+            <path d="M 286 286 Q 310 288, 324 300" strokeWidth="3.2" />
           </g>
         </g>
       )}
 
       {level === 'basal_ganglia' && (
         <g>
-          {/* Left & Right Hemispheres */}
+          {/* Full Cerebral Hemispheres Cortical Gray Ribbon */}
           <path
-            d="M 176 56 C 110 62, 60 116, 58 184 C 58 250, 108 308, 176 308 Z"
-            fill={p.parenchymaFill}
+            d="M 274 82 C 168 90, 90 174, 88 284 C 88 390, 166 482, 274 484 Z"
+            fill="url(#cortex-grad)"
           />
           <path
-            d="M 184 56 C 250 62, 300 116, 302 184 C 302 250, 252 308, 184 308 Z"
-            fill={p.parenchymaFill}
+            d="M 286 82 C 392 90, 470 174, 472 284 C 472 390, 394 482, 286 484 Z"
+            fill="url(#cortex-grad)"
           />
-          {/* Deep White Matter */}
-          <ellipse cx="128" cy="184" rx="48" ry="86" fill={p.whiteMatterFill} opacity="0.72" />
-          <ellipse cx="232" cy="184" rx="48" ry="86" fill={p.whiteMatterFill} opacity="0.72" />
-          {/* Interhemispheric Fissure */}
-          <line x1="180" y1="54" x2="180" y2="122" stroke={p.csfFill} strokeWidth="3.5" />
-          <line x1="180" y1="234" x2="180" y2="310" stroke={p.csfFill} strokeWidth="3.5" />
-          {/* Sylvian fissures */}
-          <path d="M 68 164 Q 94 168, 102 186" stroke={p.csfFill} strokeWidth="3.5" fill="none" />
-          <path d="M 292 164 Q 266 168, 258 186" stroke={p.csfFill} strokeWidth="3.5" fill="none" />
+          {/* Subcortical White Matter */}
+          <ellipse cx="196" cy="284" rx="82" ry="144" fill="#323b4a" opacity="0.86" />
+          <ellipse cx="364" cy="284" rx="82" ry="144" fill="#323b4a" opacity="0.86" />
+
+          {/* Cortical Sulcal Indentations around Perimeter */}
+          <g stroke="#0b101b" strokeWidth="3.8" fill="none" strokeLinecap="round">
+            <path d="M 134 148 Q 164 160, 178 178" />
+            <path d="M 426 148 Q 396 160, 382 178" />
+            <path d="M 102 204 Q 128 214, 144 226" />
+            <path d="M 458 204 Q 432 214, 416 226" />
+            <path d="M 108 358 Q 140 352, 160 342" />
+            <path d="M 452 358 Q 420 352, 400 342" />
+            <path d="M 148 428 Q 178 410, 198 394" />
+            <path d="M 412 428 Q 382 410, 362 394" />
+          </g>
+
+          {/* Interhemispheric Fissure Anterior & Posterior */}
+          <line x1="280" y1="78" x2="280" y2="188" stroke="#060910" strokeWidth="5.5" />
+          <line x1="280" y1="364" x2="280" y2="486" stroke="#060910" strokeWidth="5.5" />
+
+          {/* Sylvian Fissures & Insular Cortex Ribbon */}
+          <path
+            d="M 96 254 Q 142 260, 158 292 Q 160 314, 148 326"
+            stroke="#060910"
+            strokeWidth="6"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 464 254 Q 418 260, 402 292 Q 400 314, 412 326"
+            stroke="#060910"
+            strokeWidth="6"
+            fill="none"
+            strokeLinecap="round"
+          />
+          {/* Insular Gray Ribbon */}
+          <path d="M 164 258 Q 174 288, 164 318" stroke="#5a667a" strokeWidth="5" fill="none" strokeLinecap="round" />
+          <path d="M 396 258 Q 386 288, 396 318" stroke="#5a667a" strokeWidth="5" fill="none" strokeLinecap="round" />
+
+          {/* Corpus Callosum Genu & Splenium */}
+          <path
+            d="M 228 196 Q 280 174, 332 196 Q 280 198, 228 196 Z"
+            fill="#475368"
+          />
+          <path
+            d="M 226 356 Q 280 374, 334 356 Q 280 350, 226 356 Z"
+            fill="#475368"
+          />
+
           {/* Lateral Ventricles (Frontal Horns + Occipital Atria) */}
           <path
-            d="M 176 126 C 166 124, 152 138, 154 156 C 160 162, 172 158, 176 146 Z"
-            fill={p.csfFill}
+            d="M 276 196 C 258 192, 236 216, 240 246 C 250 254, 270 246, 276 226 Z"
+            fill="#060910"
           />
           <path
-            d="M 184 126 C 194 124, 208 138, 206 156 C 200 162, 188 158, 184 146 Z"
-            fill={p.csfFill}
+            d="M 284 196 C 302 192, 324 216, 320 246 C 310 254, 290 246, 284 226 Z"
+            fill="#060910"
           />
-          <ellipse cx="150" cy="236" rx="10" ry="18" transform="rotate(24 150 236)" fill={p.csfFill} />
-          <ellipse cx="210" cy="236" rx="10" ry="18" transform="rotate(-24 210 236)" fill={p.csfFill} />
+          <ellipse cx="232" cy="370" rx="16" ry="28" transform="rotate(24 232 370)" fill="#060910" />
+          <ellipse cx="328" cy="370" rx="16" ry="28" transform="rotate(-24 328 370)" fill="#060910" />
+
           {/* Third Ventricle */}
-          <rect x="177.5" y="176" width="5" height="28" rx="2.5" fill={p.csfFill} />
+          <rect x="276" y="274" width="8" height="44" rx="4" fill="#060910" />
+
           {/* Caudate Heads */}
-          <ellipse cx="164" cy="148" rx="9" ry="14" fill={p.deepNucleiFill} />
-          <ellipse cx="196" cy="148" rx="9" ry="14" fill={p.deepNucleiFill} />
+          <ellipse cx="252" cy="230" rx="14" ry="22" fill="#576478" />
+          <ellipse cx="308" cy="230" rx="14" ry="22" fill="#576478" />
+
           {/* Lentiform Nuclei (Putamen + Globus Pallidus) */}
-          <path d="M 148 160 L 122 178 L 146 200 Z" fill={p.deepNucleiFill} />
-          <path d="M 212 160 L 238 178 L 214 200 Z" fill={p.deepNucleiFill} />
+          <path d="M 228 248 L 184 280 L 226 316 Z" fill="#566378" />
+          <path d="M 332 248 L 376 280 L 334 316 Z" fill="#566378" />
+          <path d="M 228 262 L 204 282 L 226 304 Z" fill="#4b5669" />
+          <path d="M 332 262 L 356 282 L 334 304 Z" fill="#4b5669" />
+
           {/* Paired Thalami */}
-          <ellipse cx="164" cy="198" rx="13" ry="19" fill={p.deepNucleiFill} />
-          <ellipse cx="196" cy="198" rx="13" ry="19" fill={p.deepNucleiFill} />
+          <ellipse cx="254" cy="312" rx="20" ry="30" fill="#59667a" />
+          <ellipse cx="306" cy="312" rx="20" ry="30" fill="#59667a" />
+
+          {/* Internal Capsule V-Shaped White Matter Tracts (Anterior Limb, Genu, Posterior Limb) */}
+          <path
+            d="M 222 232 L 238 268 L 222 326"
+            stroke="#262f3e"
+            strokeWidth="7"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 338 232 L 322 268 L 338 326"
+            stroke="#262f3e"
+            strokeWidth="7"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+
+          {/* Calcarine Sulcus Occipital Landmarks */}
+          <path d="M 274 426 Q 252 432, 236 446" stroke="#0b101b" strokeWidth="3.2" fill="none" />
+          <path d="M 286 426 Q 308 432, 324 446" stroke="#0b101b" strokeWidth="3.2" fill="none" />
         </g>
       )}
 
       {level === 'midbrain' && (
         <g>
-          {/* Inferior Frontal / Temporal lobes anteriorly */}
+          {/* Inferior Frontal & Temporal Lobes */}
           <path
-            d="M 176 68 C 118 72, 74 114, 72 174 C 72 204, 88 228, 114 234 L 144 190 L 176 156 Z"
-            fill={p.parenchymaFill}
+            d="M 274 102 C 180 110, 112 178, 110 272 C 110 318, 136 356, 178 366 L 224 296 L 274 242 Z"
+            fill="url(#cortex-grad)"
           />
           <path
-            d="M 184 68 C 242 72, 286 114, 288 174 C 288 204, 272 228, 246 234 L 216 190 L 184 156 Z"
-            fill={p.parenchymaFill}
+            d="M 286 102 C 380 110, 448 178, 450 272 C 450 318, 424 356, 382 366 L 336 296 L 286 242 Z"
+            fill="url(#cortex-grad)"
           />
-          {/* Superior Cerebellum posteriorly */}
+          {/* Temporal White Matter */}
+          <ellipse cx="176" cy="242" rx="46" ry="74" fill="#323a48" opacity="0.82" />
+          <ellipse cx="384" cy="242" rx="46" ry="74" fill="#323a48" opacity="0.82" />
+
+          {/* Superior Cerebellum Posteriorly with Fine Folia */}
           <path
-            d="M 180 210 C 132 210, 96 236, 98 272 C 106 296, 144 304, 180 296 C 216 304, 254 296, 262 272 C 264 236, 228 210, 180 210 Z"
-            fill={p.parenchymaFill}
+            d="M 280 326 C 202 326, 146 368, 150 426 C 164 464, 224 476, 280 462 C 336 476, 396 464, 410 426 C 414 368, 358 326, 280 326 Z"
+            fill="url(#cortex-grad)"
           />
-          {/* Suprasellar & ambient cisterns */}
-          <ellipse cx="180" cy="182" rx="46" ry="38" fill={p.csfFill} />
-          {/* Classic "Mickey Mouse" Midbrain silhouette */}
+          <g stroke="#111827" strokeWidth="2.4" fill="none" opacity="0.72">
+            <path d="M 168 386 Q 224 374, 272 388" />
+            <path d="M 164 414 Q 224 402, 272 416" />
+            <path d="M 176 440 Q 228 430, 272 440" />
+            <path d="M 392 386 Q 336 374, 288 388" />
+            <path d="M 396 414 Q 336 402, 288 416" />
+            <path d="M 384 440 Q 332 430, 288 440" />
+          </g>
+
+          {/* Suprasellar & Ambient Cisterns */}
+          <ellipse cx="280" cy="284" rx="74" ry="60" fill="#060910" />
+
+          {/* Classic "Mickey Mouse" Midbrain Peduncles + Substantia Nigra + Red Nuclei */}
           <path
-            d="M 180 166 C 166 152, 142 158, 144 176 C 146 194, 162 208, 180 206 C 198 208, 214 194, 216 176 C 218 158, 194 152, 180 166 Z"
-            fill={p.deepNucleiFill}
+            d="M 280 258 C 258 236, 220 246, 224 274 C 228 302, 252 324, 280 320 C 308 324, 332 302, 336 274 C 340 246, 302 236, 280 258 Z"
+            fill="#57657a"
           />
-          {/* Cerebral aqueduct */}
-          <circle cx="180" cy="193" r="3" fill={p.csfFill} />
+          {/* Substantia Nigra Dark Bands */}
+          <path d="M 234 268 Q 254 276, 270 272" stroke="#2c3545" strokeWidth="5" fill="none" strokeLinecap="round" />
+          <path d="M 326 268 Q 306 276, 290 272" stroke="#2c3545" strokeWidth="5" fill="none" strokeLinecap="round" />
+          {/* Red Nuclei */}
+          <circle cx="264" cy="286" r="10" fill="#424d5f" />
+          <circle cx="296" cy="286" r="10" fill="#424d5f" />
+          {/* Cerebral Aqueduct */}
+          <circle cx="280" cy="303" r="4.5" fill="#060910" />
         </g>
       )}
 
       {level === 'pons_medulla' && (
         <g>
-          {/* Temporal poles anteriorly */}
+          {/* Temporal Poles Anteriorly */}
           <path
-            d="M 88 112 C 110 92, 144 96, 148 124 C 142 146, 114 162, 86 156 C 76 142, 78 124, 88 112 Z"
-            fill={p.parenchymaFill}
+            d="M 136 172 C 172 142, 224 148, 230 192 C 220 226, 178 252, 134 242 C 118 220, 120 192, 136 172 Z"
+            fill="url(#cortex-grad)"
             opacity="0.82"
           />
           <path
-            d="M 272 112 C 250 92, 216 96, 212 124 C 218 146, 246 162, 274 156 C 284 142, 282 124, 272 112 Z"
-            fill={p.parenchymaFill}
+            d="M 424 172 C 388 142, 336 148, 330 192 C 340 226, 382 252, 426 242 C 442 220, 440 192, 424 172 Z"
+            fill="url(#cortex-grad)"
             opacity="0.82"
           />
-          {/* Cerebellar Hemispheres */}
+
+          {/* Cerebellar Hemispheres with Folia & Dentate Nuclei */}
           <path
-            d="M 180 214 C 132 214, 90 238, 94 276 C 102 302, 144 308, 180 296 C 216 308, 258 302, 266 276 C 270 238, 228 214, 180 214 Z"
-            fill={p.parenchymaFill}
+            d="M 280 332 C 204 332, 138 370, 144 430 C 158 470, 224 480, 280 462 C 336 480, 402 470, 416 430 C 422 370, 356 332, 280 332 Z"
+            fill="url(#cortex-grad)"
           />
-          {/* Cerebellar folia lines */}
-          <g stroke={p.csfFill} strokeWidth="1.6" fill="none" opacity="0.65">
-            <path d="M 106 254 Q 140 246, 166 256" />
-            <path d="M 104 274 Q 140 268, 166 276" />
-            <path d="M 254 254 Q 220 246, 194 256" />
-            <path d="M 256 274 Q 220 268, 194 276" />
+          <g stroke="#0e1524" strokeWidth="2.4" fill="none" opacity="0.72">
+            <path d="M 164 388 Q 218 376, 260 390" />
+            <path d="M 160 416 Q 218 406, 260 418" />
+            <path d="M 172 444 Q 222 436, 260 446" />
+            <path d="M 396 388 Q 342 376, 300 390" />
+            <path d="M 400 416 Q 342 406, 300 418" />
+            <path d="M 388 444 Q 338 436, 300 446" />
           </g>
-          {/* Ventral Pons + Middle Cerebellar Peduncles */}
+          {/* Dentate Nuclei */}
+          <ellipse cx="236" cy="396" rx="14" ry="9" fill="#3b4557" />
+          <ellipse cx="324" cy="396" rx="14" ry="9" fill="#3b4557" />
+
+          {/* Ventral Pons & Middle Cerebellar Peduncles */}
           <path
-            d="M 136 146 C 158 130, 202 130, 224 146 C 244 162, 256 184, 254 214 L 214 214 C 204 202, 194 196, 180 196 C 166 196, 156 202, 146 214 L 106 214 C 104 184, 116 162, 136 146 Z"
-            fill={p.deepNucleiFill}
+            d="M 210 226 C 246 202, 314 202, 350 226 C 382 252, 400 286, 396 334 L 334 334 C 318 314, 302 304, 280 304 C 258 304, 242 314, 226 334 L 164 334 C 160 286, 178 252, 210 226 Z"
+            fill="#566377"
           />
-          {/* Medulla core projection (caudal overlay) */}
-          <ellipse cx="180" cy="208" rx="28" ry="18" fill={p.whiteMatterFill} opacity="0.7" />
+          {/* Basis Pontis Transverse Fibers */}
+          <path d="M 224 252 Q 280 242, 336 252" stroke="#445063" strokeWidth="2.5" fill="none" />
+          <path d="M 218 272 Q 280 264, 342 272" stroke="#445063" strokeWidth="2.5" fill="none" />
+
+          {/* Medulla Caudal Projection */}
+          <ellipse cx="280" cy="324" rx="44" ry="28" fill="#3c4657" opacity="0.78" />
           {/* 4th Ventricle */}
-          <path d="M 168 206 L 180 196 L 192 206 L 180 214 Z" fill={p.csfFill} />
-          {/* Basilar artery flow void anterior to pons */}
-          <circle cx="180" cy="130" r="4.5" fill={modality === 'ct' ? '#94a3b8' : '#020617'} />
+          <path d="M 260 322 L 280 304 L 300 322 L 280 336 Z" fill="#060910" />
+          {/* Basilar Artery Flow Void */}
+          <circle cx="280" cy="201" r="7" fill="#02050c" stroke="#1e293b" strokeWidth="1.5" />
         </g>
       )}
 
-      {/* Interactive Territory & Ischemic Lesion Overlays */}
-      {levelZones.map((zone) => {
-        const isActive = activeTerritoryIds.has(zone.territoryId);
-        const isSelected = selectedTerritoryId === zone.territoryId;
+      {/* Affected Vascular Territory & Diffusion Restriction Overlays (mapped cleanly from 360 -> 560) */}
+      <g transform="scale(1.555556)">
+        {levelZones.map((zone) => {
+          const isActive = activeTerritoryIds.has(zone.territoryId);
+          const isOccluded = occludedTerritoryIds.has(zone.territoryId);
+          const isSelected = selectedTerritoryId === zone.territoryId;
 
-        return (
-          <g
-            key={`${zone.territoryId}-${zone.sliceLevel}`}
-            onClick={() => onClickZone?.(zone)}
-            className={onClickZone ? 'cursor-pointer' : undefined}
-          >
-            {isActive ? (
-              <>
-                <path
-                  d={zone.path}
-                  fill={p.lesionFill}
-                  fillOpacity={p.lesionOpacity}
-                  stroke={isSelected ? '#38bdf8' : p.lesionStroke}
-                  strokeWidth={isSelected ? 2.2 : 1.3}
-                  strokeDasharray={modality === 'ct' ? '4 2' : undefined}
-                  filter={`url(#${filterId})`}
-                />
-                {/* Hyperdense Vessel Sign on Non-Contrast CT */}
-                {p.showHyperdenseVessel && zone.hyperdenseVesselPath && (
+          return (
+            <g
+              key={`${zone.territoryId}-${zone.sliceLevel}`}
+              onClick={() => onClickZone?.(zone)}
+              className={onClickZone ? 'cursor-pointer' : undefined}
+            >
+              {isActive ? (
+                <>
+                  {/* Affected Vascular Territory Contour & Soft Color Wash */}
+                  {showTerritory && (
+                    <path
+                      d={zone.path}
+                      fill={isOccluded ? '#ef4444' : '#38bdf8'}
+                      fillOpacity={displayMode === 'territory' ? 0.42 : 0.24}
+                      stroke={isOccluded ? '#f87171' : '#38bdf8'}
+                      strokeWidth={isSelected ? 2.4 : 1.8}
+                      strokeDasharray={isOccluded ? undefined : '4 3'}
+                      filter={`url(#${areaGlowId})`}
+                    />
+                  )}
+
+                  {/* Vivid White b1000 Diffusion Restriction (DWI) Signal */}
+                  {showDwi && (
+                    <path
+                      d={zone.path}
+                      fill="#f8fafc"
+                      fillOpacity={isOccluded ? 0.94 : 0.72}
+                      stroke="#ffffff"
+                      strokeWidth={isSelected ? 1.5 : 0.9}
+                      filter={`url(#${dwiGlowId})`}
+                    />
+                  )}
+                </>
+              ) : (
+                /* Subtle Clickable Hit Area for Unselected Territories */
+                onClickZone && (
                   <path
-                    d={zone.hyperdenseVesselPath}
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                    filter={`url(#${filterId})`}
+                    d={zone.path}
+                    fill="#38bdf8"
+                    fillOpacity={isSelected ? 0.2 : 0.025}
+                    stroke="#38bdf8"
+                    strokeOpacity={isSelected ? 0.85 : 0.14}
+                    strokeWidth={isSelected ? 1.6 : 0.75}
+                    strokeDasharray="3 3"
                   />
-                )}
-              </>
-            ) : (
-              /* Subtle interactive hit area when not occluded */
-              onClickZone && (
-                <path
-                  d={zone.path}
-                  fill="#38bdf8"
-                  fillOpacity={isSelected ? 0.22 : 0.03}
-                  stroke={isSelected ? '#38bdf8' : '#38bdf8'}
-                  strokeOpacity={isSelected ? 0.85 : 0.16}
-                  strokeWidth={isSelected ? 1.8 : 0.9}
-                  strokeDasharray="3 3"
-                />
-              )
-            )}
-          </g>
-        );
-      })}
+                )
+              )}
+            </g>
+          );
+        })}
+      </g>
 
-      {/* Radiological Orientation Markers (Standard PACS: R on viewer left, L on viewer right) */}
+      {/* Crisp Anatomical Micro-Landmarks (only on large view) */}
+      {showLabels && (
+        <g
+          fill="#cbd5e1"
+          fillOpacity="0.72"
+          fontFamily="IBM Plex Sans, sans-serif"
+          fontSize="11"
+          fontWeight="500"
+          textAnchor="middle"
+          style={{ textShadow: '0 1px 4px rgba(0,0,0,0.95)' }}
+        >
+          {level === 'basal_ganglia' && (
+            <>
+              <text x="280" y="185">Korpus Kallozum</text>
+              <text x="206" y="284">Lentiform</text>
+              <text x="228" y="344">İnternal Kapsül</text>
+              <text x="280" y="330">Talamus</text>
+              <text x="148" y="250">İnsula</text>
+              <text x="280" y="456">Kalkarin Korteks</text>
+            </>
+          )}
+          {level === 'high_convexity' && (
+            <>
+              <text x="280" y="274">Parasantral Lobül</text>
+              <text x="164" y="268">Santral Sulkus</text>
+              <text x="364" y="218">Presentral Motor</text>
+            </>
+          )}
+          {level === 'midbrain' && (
+            <>
+              <text x="280" y="236">Mezensefalon</text>
+              <text x="280" y="418">Süperior Serebellum</text>
+            </>
+          )}
+          {level === 'pons_medulla' && (
+            <>
+              <text x="280" y="244">Ventral Pons</text>
+              <text x="280" y="352">4. Ventrikül / Medulla</text>
+              <text x="206" y="424">Serebellum</text>
+            </>
+          )}
+        </g>
+      )}
+
+      {/* Standard Radiological Orientation Markers (R on viewer left, L on viewer right) */}
       <g
         fill="#94a3b8"
         fontFamily="IBM Plex Mono, monospace"
-        fontSize={compact ? '12' : '11'}
-        fontWeight="600"
+        fontSize="14"
+        fontWeight="700"
       >
-        <text x="180" y="20" textAnchor="middle">
-          A
-        </text>
-        <text x="180" y="349" textAnchor="middle">
-          P
-        </text>
-        <text x="16" y="186" textAnchor="start">
-          R
-        </text>
-        <text x="344" y="186" textAnchor="end">
-          L
-        </text>
+        <text x="280" y="26" textAnchor="middle">A</text>
+        <text x="280" y="548" textAnchor="middle">P</text>
+        <text x="18" y="288" textAnchor="start">R</text>
+        <text x="542" y="288" textAnchor="end">L</text>
       </g>
 
-      {/* Top-Left Sequence Watermark Stamp (authentic DICOM corner label) */}
+      {/* Top-Left Clinical Mode Stamp */}
       <text
-        x="14"
-        y="24"
-        fill={modality === 'dwi' ? '#e2e8f0' : '#38bdf8'}
+        x="18"
+        y="30"
+        fill="#38bdf8"
         fontFamily="IBM Plex Mono, monospace"
-        fontSize={compact ? '13' : '11'}
-        fontWeight="600"
+        fontSize="13"
+        fontWeight="700"
       >
-        {modality.toUpperCase()}
+        {displayMode === 'combined'
+          ? 'DWI b1000 + ETKİLENEN ALAN'
+          : displayMode === 'dwi'
+            ? 'DİFÜZYON MR (DWI b1000)'
+            : 'VASKÜLER SULAMA ALANI'}
       </text>
     </svg>
   );
@@ -393,19 +517,19 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
   onSimulateArteryOcclusion,
   onOpenFullImaging,
 }) => {
-  const [modality, setModality] = useState<ImagingModality>('dwi');
-  const [compareAll, setCompareAll] = useState<boolean>(!compact);
+  const [displayMode, setDisplayMode] = useState<DiffusionDisplayMode>('combined');
+  const [showLabels, setShowLabels] = useState<boolean>(true);
   const [manualSliceLevel, setManualSliceLevel] = useState<AxialSliceLevelId | null>(null);
 
-  // Determine active territories from occlusions, localized regions, or selected artery
-  const { activeTerritories, primaryTerritoryId, sourceLabel } = useMemo(() => {
+  const { activeTerritories, occludedTerritories, primaryTerritoryId, sourceLabel } = useMemo(() => {
     const cascade = computeOccludedCascade(occludedArteries);
     if (cascade.affectedTerritories.size > 0) {
       const first = Array.from(cascade.affectedTerritories)[0];
       return {
         activeTerritories: cascade.affectedTerritories,
+        occludedTerritories: cascade.affectedTerritories,
         primaryTerritoryId: first,
-        sourceLabel: 'Aktif Tıkanıklık Simülasyonu',
+        sourceLabel: 'Aktif Tıkanıklık (Akut İskemi)',
       };
     }
 
@@ -418,6 +542,7 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
       if (set.size > 0) {
         return {
           activeTerritories: set,
+          occludedTerritories: new Set<TerritoryId>(),
           primaryTerritoryId: Array.from(set)[0],
           sourceLabel: 'Toplanan Nörolojik Bulgular',
         };
@@ -429,6 +554,7 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
       if (art && art.territoryIds.length > 0) {
         return {
           activeTerritories: new Set<TerritoryId>(art.territoryIds),
+          occludedTerritories: new Set<TerritoryId>(),
           primaryTerritoryId: art.territoryIds[0],
           sourceLabel: `Seçili Arter: ${art.code}`,
         };
@@ -437,12 +563,12 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
 
     return {
       activeTerritories: new Set<TerritoryId>(),
+      occludedTerritories: new Set<TerritoryId>(),
       primaryTerritoryId: null,
       sourceLabel: 'Normal Beyin Parankimi',
     };
   }, [occludedArteries, highlightedRegionIds, selectedArteryId]);
 
-  // Auto-snap axial level when active territory changes
   const autoSliceLevel = useMemo(
     () => getPreferredSliceLevel(Array.from(activeTerritories)),
     [activeTerritories],
@@ -467,56 +593,31 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
     );
   }, [primaryTerritoryId, currentSliceLevel]);
 
-  const activeZonesOnSlice = useMemo(
-    () =>
-      SLICE_LESION_ZONES.filter(
-        (z) => z.sliceLevel === currentSliceLevel && activeTerritories.has(z.territoryId),
-      ),
-    [currentSliceLevel, activeTerritories],
-  );
-
   const primaryArtery = primaryZone
     ? ARTERIES.find((a) => a.id === primaryZone.arteryId) ?? null
     : null;
 
-  const activeModalityObj =
-    IMAGING_MODALITIES.find((m) => m.id === modality) ?? IMAGING_MODALITIES[1];
-
-  // COMPACT EMBEDDED PREVIEW (used inside Vascular Inspector & Neurological Mapper sidebars)
+  // COMPACT EMBEDDED PREVIEW (inside sidebars) — Diffusion + Affected Area ONLY
   if (compact) {
     return (
-      <div className="rounded-lg bg-[#0a101b] border border-slate-800/90 p-3.5 space-y-3">
+      <div className="rounded-xl bg-[#0a101b] border border-slate-800/90 p-3.5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] text-cyan-400 font-medium">MR / BT Kesit Korelasyonu</p>
+            <p className="text-[11px] text-cyan-400 font-medium">Difüzyon MR & Etkilenen Alan</p>
             <p className="text-xs font-semibold text-slate-100">{currentLevelObj.shortName}</p>
           </div>
-          <div className="flex items-center gap-0.5 bg-[#121a2a] p-0.5 rounded border border-slate-800">
-            {IMAGING_MODALITIES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setModality(m.id)}
-                className={`px-2 py-1 text-[10px] font-mono font-medium rounded transition-colors cursor-pointer ${
-                  modality === m.id
-                    ? 'bg-cyan-500/25 text-cyan-100'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {m.id.toUpperCase()}
-              </button>
-            ))}
-          </div>
+          <span className="font-mono text-[10px] text-slate-400">DWI b1000</span>
         </div>
 
-        <div className="grid grid-cols-[120px_1fr] gap-3 items-center">
-          <div className="w-[120px] h-[120px] rounded-md overflow-hidden border border-slate-800 shrink-0">
-            <SingleAxialSliceSVG
+        <div className="grid grid-cols-[132px_1fr] gap-3 items-center">
+          <div className="w-[132px] h-[132px] rounded-lg overflow-hidden border border-slate-800 shrink-0">
+            <HighDetailDiffusionSVG
               level={currentSliceLevel}
-              modality={modality}
+              displayMode="combined"
               activeTerritoryIds={activeTerritories}
+              occludedTerritoryIds={occludedTerritories}
               selectedTerritoryId={primaryTerritoryId}
-              compact
+              showLabels={false}
             />
           </div>
 
@@ -525,19 +626,13 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
               <>
                 <p className="font-semibold text-slate-100 leading-snug">{primaryZone.label}</p>
                 <p className="text-[11px] text-slate-300 leading-relaxed line-clamp-3">
-                  {modality === 'ct'
-                    ? primaryZone.ctSign
-                    : modality === 'dwi'
-                      ? primaryZone.dwiSign
-                      : modality === 'adc'
-                        ? primaryZone.adcSign
-                        : primaryZone.flairSign}
+                  {primaryZone.dwiSign}
                 </p>
               </>
             ) : (
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Bir arter tıkandığında veya bulgu toplandığında ilgili BT/MR kesiti burada otomatik
-                gösterilir.
+                Bir arter tıkandığında veya bulgu seçildiğinde Difüzyon MR ve etkilenen alan
+                burada gösterilir.
               </p>
             )}
 
@@ -545,9 +640,9 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
               <button
                 type="button"
                 onClick={onOpenFullImaging}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer pt-0.5"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200 transition-colors cursor-pointer pt-0.5"
               >
-                <span>4'lü MR / BT Karşılaştırmasını Aç</span>
+                <span>Büyük Difüzyon Görüntüsünü Aç</span>
                 <ArrowRight className="w-3 h-3" />
               </button>
             )}
@@ -557,20 +652,20 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
     );
   }
 
-  // FULL WORKSPACE VIEW (MR ve BT Kesitler Tab)
+  // FULL WORKSPACE VIEW — Large, High-Detail Diffusion MRI + Affected Area
   return (
     <div className="h-full flex flex-col lg:flex-row bg-[#090e17] overflow-hidden">
-      {/* Main Radiological Viewport Stage */}
+      {/* Main Large Diffusion MRI Stage */}
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        {/* Slice Level & View Mode Toolbar */}
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-[#0b101b] border-b border-slate-800/90">
-          <div className="flex items-center gap-1 p-1 bg-[#121a2a] rounded-md border border-slate-800 overflow-x-auto">
+        {/* Clean Slice Level & Overlay Mode Toolbar */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 px-4 lg:px-6 py-3 bg-[#0b101b] border-b border-slate-800/90">
+          <div className="flex items-center gap-1 p-1 bg-[#121a2a] rounded-lg border border-slate-800 overflow-x-auto">
             {AXIAL_SLICE_LEVELS.map((lvl) => (
               <button
                 key={lvl.id}
                 type="button"
                 onClick={() => setManualSliceLevel(lvl.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   currentSliceLevel === lvl.id
                     ? 'bg-cyan-500/20 text-cyan-200'
                     : 'text-slate-400 hover:text-slate-100'
@@ -581,225 +676,156 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 p-1 bg-[#121a2a] rounded-md border border-slate-800">
-              <button
-                type="button"
-                onClick={() => setCompareAll(true)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
-                  compareAll ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-100'
-                }`}
-              >
-                <Columns className="w-3.5 h-3.5" />
-                <span>4 Sekans Karşılaştır</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setCompareAll(false)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
-                  !compareAll
-                    ? 'bg-cyan-500/20 text-cyan-200'
-                    : 'text-slate-400 hover:text-slate-100'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>Tek Büyük Kesit</span>
-              </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1 p-1 bg-[#121a2a] rounded-lg border border-slate-800">
+              {DISPLAY_MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setDisplayMode(m.id)}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                    displayMode === m.id
+                      ? 'bg-cyan-500/20 text-cyan-200'
+                      : 'text-slate-400 hover:text-slate-100'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
             </div>
+
+            <button
+              type="button"
+              onClick={() => setShowLabels((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                showLabels
+                  ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-200'
+                  : 'bg-[#121a2a] border-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Anatomi Etiketleri</span>
+            </button>
           </div>
         </div>
 
-        {/* Axial Slice Canvas Grid */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-6">
-          <div className="max-w-[980px] mx-auto space-y-4">
+        {/* Large Centerpiece Axial Slice Viewport */}
+        <div className="flex-1 min-h-0 overflow-y-auto p-4 lg:p-6 flex flex-col items-center justify-start">
+          <div className="w-full max-w-[660px] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
               <div>
-                <span className="text-slate-200 font-semibold">{currentLevelObj.name}</span>
+                <span className="text-slate-100 font-semibold">{currentLevelObj.name}</span>
                 <span className="mx-2 text-slate-600">·</span>
                 <span>{currentLevelObj.anatomicalLandmark}</span>
               </div>
-              <div className="font-mono tabular-nums text-slate-400">
-                Kesit Seviyesi: {currentLevelObj.zHeightMm} · Kaynak: {sourceLabel}
-              </div>
+              <span className="font-mono text-[11px] text-cyan-300">{sourceLabel}</span>
             </div>
 
-            {compareAll ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {IMAGING_MODALITIES.map((mod) => (
-                  <div
-                    key={mod.id}
-                    className={`rounded-lg bg-[#0d131f] border p-3.5 space-y-2.5 transition-colors ${
-                      modality === mod.id ? 'border-cyan-500/50' : 'border-slate-800/90'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setModality(mod.id)}
-                        className="text-left cursor-pointer"
-                      >
-                        <p className="text-xs font-semibold text-white">{mod.fullName}</p>
-                        <p className="text-[11px] text-slate-400">{mod.acuteSensitivity}</p>
-                      </button>
-                      <span className="font-mono text-[11px] text-cyan-300 shrink-0">
-                        {mod.label}
-                      </span>
-                    </div>
+            {/* Extra-Large Detailed Axial Diffusion MRI Canvas */}
+            <div className="w-full aspect-square rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+              <HighDetailDiffusionSVG
+                level={currentSliceLevel}
+                displayMode={displayMode}
+                activeTerritoryIds={activeTerritories}
+                occludedTerritoryIds={occludedTerritories}
+                selectedTerritoryId={primaryTerritoryId}
+                showLabels={showLabels}
+                onClickZone={(z) => onSelectTerritoryArtery?.(z.arteryId, z.regionId)}
+              />
+            </div>
 
-                    <div className="aspect-square max-h-[300px] mx-auto rounded-md overflow-hidden border border-slate-800">
-                      <SingleAxialSliceSVG
-                        level={currentSliceLevel}
-                        modality={mod.id}
-                        activeTerritoryIds={activeTerritories}
-                        selectedTerritoryId={primaryTerritoryId}
-                        onClickZone={(z) => {
-                          setModality(mod.id);
-                          onSelectTerritoryArtery?.(z.arteryId, z.regionId);
-                        }}
-                      />
-                    </div>
-
-                    {primaryZone && (
-                      <p className="text-[11px] text-slate-300 leading-relaxed pt-1 border-t border-slate-800/80">
-                        {mod.id === 'ct'
-                          ? primaryZone.ctSign
-                          : mod.id === 'dwi'
-                            ? primaryZone.dwiSign
-                            : mod.id === 'adc'
-                              ? primaryZone.adcSign
-                              : primaryZone.flairSign}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-center gap-1 p-1 bg-[#0d131f] border border-slate-800 rounded-md w-fit mx-auto">
-                  {IMAGING_MODALITIES.map((mod) => (
-                    <button
-                      key={mod.id}
-                      type="button"
-                      onClick={() => setModality(mod.id)}
-                      className={`px-3.5 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
-                        modality === mod.id
-                          ? 'bg-cyan-500/20 text-cyan-200'
-                          : 'text-slate-400 hover:text-slate-100'
-                      }`}
-                    >
-                      {mod.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="max-w-[520px] mx-auto aspect-square rounded-lg overflow-hidden border border-slate-800">
-                  <SingleAxialSliceSVG
-                    level={currentSliceLevel}
-                    modality={modality}
-                    activeTerritoryIds={activeTerritories}
-                    selectedTerritoryId={primaryTerritoryId}
-                    onClickZone={(z) => onSelectTerritoryArtery?.(z.arteryId, z.regionId)}
-                  />
-                </div>
-                <p className="text-center text-xs text-slate-400">
-                  {activeModalityObj.fullName} — {activeModalityObj.acuteSensitivity}
-                </p>
-              </div>
-            )}
+            {/* Compact Legend Under Large Image */}
+            <div className="flex flex-wrap items-center justify-center gap-5 text-xs text-slate-400 pt-1">
+              <span className="inline-flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-white shadow-[0_0_8px_#ffffff]" />
+                <span>Difüzyon Kısıtlanması (DWI Parlak)</span>
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full border-2 border-rose-400 bg-rose-500/30" />
+                <span>Etkilenen İskemik Alan</span>
+              </span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Right Radiological Report & Territory Selector Column */}
-      <aside className="w-full lg:w-[400px] xl:w-[420px] shrink-0 h-[42vh] lg:h-full bg-[#0d131f] border-t lg:border-t-0 lg:border-l border-slate-800/90 flex flex-col overflow-hidden">
+      {/* Right Focused Panel: ONLY Affected Brain Area + Diffusion MRI Finding */}
+      <aside className="w-full lg:w-[380px] xl:w-[400px] shrink-0 h-[40vh] lg:h-full bg-[#0d131f] border-t lg:border-t-0 lg:border-l border-slate-800/90 flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-800/90 shrink-0">
           <h2 className="text-base font-semibold text-white">
-            Radyolojik Kesit Eşleştirme Raporu
+            Etkilenen Alan & Difüzyon MR
           </h2>
           <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-            Kesit üzerindeki vasküler alanlara tıklayarak veya aşağıdan arter seçerek BT, MR-DWI,
-            ADC ve FLAIR görünümünü karşılaştırın.
+            Kesit üzerindeki vasküler alanlara dokunarak veya aşağıdan arter seçerek Difüzyon
+            kısıtlanmasını inceleyin.
           </p>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-          {/* Active Radiological Findings Card */}
           {primaryZone ? (
-            <section className="rounded-lg bg-[#121b2d] border border-cyan-500/35 p-4 space-y-3.5">
+            <section className="rounded-xl bg-[#121b2d] border border-cyan-500/35 p-4 space-y-4">
               <div className="space-y-1">
                 <p className="text-xs text-cyan-300 font-medium">{sourceLabel}</p>
                 <h3 className="text-sm font-semibold text-white">{primaryZone.label}</h3>
                 {primaryArtery && (
                   <p className="text-xs text-slate-400">
-                    Sorumlu Arter: <strong className="text-slate-200">{primaryArtery.name}</strong>
+                    Sorumlu Arter: <strong className="text-slate-100">{primaryArtery.name}</strong>
                   </p>
                 )}
               </div>
 
-              <div className="space-y-2.5 pt-3 border-t border-slate-800/90 text-xs">
-                <div>
-                  <p className="font-mono text-[11px] text-slate-400">KONTRASTSIZ BT (NCCT)</p>
-                  <p className="mt-0.5 text-slate-200 leading-relaxed">{primaryZone.ctSign}</p>
+              {/* Affected Brain Area */}
+              {primaryArtery && (
+                <div className="space-y-1.5 pt-3 border-t border-slate-800/90 text-xs">
+                  <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-rose-300">
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>ETKİLENEN BEYİN ALANI</span>
+                  </div>
+                  <ul className="space-y-1 text-slate-200 leading-relaxed">
+                    {primaryArtery.suppliedStructures.map((st) => (
+                      <li key={st} className="flex items-start gap-2">
+                        <span className="text-rose-400">•</span>
+                        <span>{st}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <div>
-                  <p className="font-mono text-[11px] text-cyan-300">MR — DWI (b1000)</p>
-                  <p className="mt-0.5 text-slate-200 leading-relaxed">{primaryZone.dwiSign}</p>
-                </div>
-                <div>
-                  <p className="font-mono text-[11px] text-amber-300">MR — ADC HARİTASI</p>
-                  <p className="mt-0.5 text-slate-200 leading-relaxed">{primaryZone.adcSign}</p>
-                </div>
-                <div>
-                  <p className="font-mono text-[11px] text-slate-400">MR — T2 / FLAIR</p>
-                  <p className="mt-0.5 text-slate-300 leading-relaxed">{primaryZone.flairSign}</p>
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-400 leading-relaxed pt-3 border-t border-slate-800/90">
-                <strong className="text-slate-200 font-medium">Nöroradyoloji Notu: </strong>
-                {primaryZone.timeWindowNote}
-              </p>
-
-              {primaryZone.hyperdenseVesselLabel && (
-                <p className="text-xs text-amber-300 font-medium">
-                  Erken BT İşareti: {primaryZone.hyperdenseVesselLabel}
-                </p>
               )}
+
+              {/* Diffusion MRI Finding */}
+              <div className="space-y-1.5 pt-3 border-t border-slate-800/90 text-xs">
+                <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-cyan-300">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>DİFÜZYON MR (DWI b1000) BULGUSU</span>
+                </div>
+                <p className="text-slate-100 leading-relaxed">{primaryZone.dwiSign}</p>
+              </div>
 
               {primaryArtery && onSimulateArteryOcclusion && (
                 <button
                   type="button"
                   onClick={() => onSimulateArteryOcclusion(primaryArtery.id)}
-                  className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-md bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition-colors cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition-colors cursor-pointer"
                 >
                   <Activity className="w-3.5 h-3.5" />
-                  <span>Bu Lezyonu 3D Akış Modelinde Simüle Et</span>
+                  <span>Bu Arteri 2D Akışta Tıka</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </section>
           ) : (
-            <section className="rounded-lg bg-[#0b101b] border border-slate-800 p-4 text-xs text-slate-400 leading-relaxed">
-              Şu anda normal beyin kesitleri görüntüleniyor. Aşağıdaki vasküler sulama alanlarından
-              birini seçerek BT ve MR (DWI / ADC / FLAIR) lezyon karşılığını inceleyebilirsiniz.
+            <section className="rounded-xl bg-[#0b101b] border border-slate-800 p-4 text-xs text-slate-400 leading-relaxed">
+              Normal beyin parankimi görüntüleniyor. Aşağıdan bir arter sulama alanı seçerek
+              etkilenen bölgeyi ve Difüzyon MR görüntüsünü büyük boyutta inceleyebilirsiniz.
             </section>
           )}
 
-          {/* Quick Vascular Territory Selector for Axial Slice Correlation */}
+          {/* Quick Vascular Territory Selector */}
           <section className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <h3 className="font-semibold text-slate-200">Vasküler Sulama Alanı Seç</h3>
-              <span className="font-mono tabular-nums text-[11px] text-slate-500">
-                {activeZonesOnSlice.length > 0
-                  ? `${activeZonesOnSlice.length} aktif odak`
-                  : 'Tümü'}
-              </span>
-            </div>
+            <h3 className="text-xs font-semibold text-slate-200">Vasküler Sulama Alanı Seç</h3>
             <div className="space-y-1.5">
               {SLICE_LESION_ZONES.filter(
-                (z) =>
-                  !z.territoryId.endsWith('_r') ||
-                  z.territoryId === 'mca_full_r',
+                (z) => !z.territoryId.endsWith('_r') || z.territoryId === 'mca_full_r',
               ).map((zone) => {
                 const isSelected = primaryTerritoryId === zone.territoryId;
                 const lvl = AXIAL_SLICE_LEVELS.find((l) => l.id === zone.sliceLevel);

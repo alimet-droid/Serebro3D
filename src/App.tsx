@@ -10,12 +10,11 @@ import {
   ARTERIES,
   ArteryId,
   BRAIN_REGIONS,
-  CAMERA_PRESETS,
   localizeFindings,
 } from './data/neurovascularData';
 import { AndroidBottomSheet } from './components/AndroidBottomSheet';
 import { AndroidInstallButton, OfflineIndicator } from './components/AndroidInstallButton';
-import { CerebralViewport3D } from './components/CerebralViewport3D';
+import { CerebralViewport2D } from './components/CerebralViewport2D';
 import { InteractiveBrainMap2D } from './components/InteractiveBrainMap2D';
 import { NeurologicalMapperPanel } from './components/NeurologicalMapperPanel';
 import { NeuroimagingSliceViewer } from './components/NeuroimagingSliceViewer';
@@ -23,7 +22,6 @@ import { VascularInspectorPanel } from './components/VascularInspectorPanel';
 import { VascularSyndromesAtlas } from './components/VascularSyndromesAtlas';
 
 type ActiveTab = 'vascular' | 'map' | 'imaging' | 'syndromes';
-type MapDisplayMode = 'split' | '2d' | '3d';
 
 interface SnackbarState {
   message: string;
@@ -37,9 +35,9 @@ const NAV_ITEMS: {
   shortLabel: string;
   icon: typeof Activity;
 }[] = [
-  { id: 'vascular', label: '3D Damar ve Akış', shortLabel: '3D Akış', icon: Activity },
+  { id: 'vascular', label: '2D Damar ve Akış', shortLabel: '2D Akış', icon: Activity },
   { id: 'map', label: 'Nörolojik Harita', shortLabel: 'Harita', icon: Brain },
-  { id: 'imaging', label: 'MR ve BT Kesitler', shortLabel: 'MR / BT', icon: Scan },
+  { id: 'imaging', label: 'Difüzyon MR & Etkilenen Alan', shortLabel: 'Difüzyon MR', icon: Scan },
   { id: 'syndromes', label: 'Vasküler Sendromlar', shortLabel: 'Sendromlar', icon: BookOpen },
 ];
 
@@ -54,7 +52,6 @@ function getInitialTab(): ActiveTab {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>(getInitialTab);
-  const [mapDisplayMode, setMapDisplayMode] = useState<MapDisplayMode>('2d');
 
   // Vascular Simulation State
   const [selectedArteryId, setSelectedArteryId] = useState<ArteryId>('mca_m1_l');
@@ -79,21 +76,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Use split 3D + 2D on wide desktop screens, crisp 2D/3D toggle on Android mobile
-    if (typeof window !== 'undefined' && window.innerWidth >= 1280) {
-      setMapDisplayMode('split');
-    }
     return () => {
       if (snackbarTimerRef.current) window.clearTimeout(snackbarTimerRef.current);
     };
   }, []);
-
-  // Camera focus trigger for smooth damped 3D orbit
-  const [cameraTargetPreset, setCameraTargetPreset] = useState<{
-    position: [number, number, number];
-    target: [number, number, number];
-    nonce: number;
-  } | null>(null);
 
   const localizationMatches = useMemo(
     () => localizeFindings(selectedFindingIds),
@@ -127,23 +113,9 @@ export default function App() {
     return selectedArteryId;
   }, [activeTab, topLocalizedMatch, selectedRegionId, selectedArteryId]);
 
-  const focusCameraOnArtery = useCallback((id: ArteryId) => {
-    const art = ARTERIES.find((a) => a.id === id);
-    if (!art) return;
-    setCameraTargetPreset({
-      position: art.focusCamera.position,
-      target: art.focusCamera.target,
-      nonce: Date.now(),
-    });
+  const handleSelectArtery = useCallback((id: ArteryId) => {
+    setSelectedArteryId(id);
   }, []);
-
-  const handleSelectArtery = useCallback(
-    (id: ArteryId) => {
-      setSelectedArteryId(id);
-      focusCameraOnArtery(id);
-    },
-    [focusCameraOnArtery],
-  );
 
   const handleToggleOcclusion = useCallback(
     (id: ArteryId) => {
@@ -158,8 +130,8 @@ export default function App() {
         } else {
           next.add(id);
           showSnackbar({
-            message: `${art?.code ?? 'Arter'} tıkandı — İskemik alan ve MR/BT güncellendi`,
-            actionLabel: 'MR / BT Gör',
+            message: `${art?.code ?? 'Arter'} tıkandı — Etkilenen alan ve Difüzyon MR güncellendi`,
+            actionLabel: 'Difüzyon MR',
             onAction: () => setActiveTab('imaging'),
           });
         }
@@ -174,14 +146,6 @@ export default function App() {
     const region = BRAIN_REGIONS.find((r) => r.id === regionId);
     if (region) {
       setSelectedArteryId(region.primaryArteryId);
-      const art = ARTERIES.find((a) => a.id === region.primaryArteryId);
-      if (art) {
-        setCameraTargetPreset({
-          position: art.focusCamera.position,
-          target: region.pos3D,
-          nonce: Date.now(),
-        });
-      }
     }
   }, []);
 
@@ -197,15 +161,10 @@ export default function App() {
           const top = ranked[0];
           setSelectedRegionId(top.region.id);
           setSelectedArteryId(top.artery.id);
-          setCameraTargetPreset({
-            position: top.artery.focusCamera.position,
-            target: top.region.pos3D,
-            nonce: Date.now(),
-          });
           if (!prev.includes(findingId)) {
             showSnackbar({
               message: `Olası Lezyon: ${top.region.shortName} · ${top.artery.code}`,
-              actionLabel: '3D Tıka',
+              actionLabel: '2D Tıka',
               onAction: () => {
                 setOccludedArteries(new Set([top.artery.id]));
                 setActiveTab('vascular');
@@ -227,14 +186,9 @@ export default function App() {
         const top = ranked[0];
         setSelectedRegionId(top.region.id);
         setSelectedArteryId(top.artery.id);
-        setCameraTargetPreset({
-          position: top.artery.focusCamera.position,
-          target: top.region.pos3D,
-          nonce: Date.now(),
-        });
         showSnackbar({
           message: `${findingIds.length} bulgu eşleşti: ${top.region.shortName} (${top.artery.code})`,
-          actionLabel: 'MR / BT',
+          actionLabel: 'Difüzyon MR',
           onAction: () => setActiveTab('imaging'),
         });
       }
@@ -248,14 +202,13 @@ export default function App() {
       setSelectedArteryId(arteryId);
       setOccludedArteries(new Set([arteryId]));
       setActiveTab('vascular');
-      focusCameraOnArtery(arteryId);
       showSnackbar({
         message: `${art?.name ?? 'Arter'} tıkanıklık simülasyonu aktif`,
-        actionLabel: 'MR / BT Gör',
+        actionLabel: 'Difüzyon MR',
         onAction: () => setActiveTab('imaging'),
       });
     },
-    [focusCameraOnArtery, showSnackbar],
+    [showSnackbar],
   );
 
   const handleInspectFindingsInMap = useCallback(
@@ -265,13 +218,7 @@ export default function App() {
       setActiveTab('map');
       const ranked = localizeFindings(findingIds);
       if (ranked.length > 0) {
-        const top = ranked[0];
-        setSelectedArteryId(top.artery.id);
-        setCameraTargetPreset({
-          position: top.artery.focusCamera.position,
-          target: top.region.pos3D,
-          nonce: Date.now(),
-        });
+        setSelectedArteryId(ranked[0].artery.id);
       }
     },
     [],
@@ -282,16 +229,10 @@ export default function App() {
     setSelectedFindingIds([]);
     setSelectedRegionId(null);
     setSelectedArteryId('mca_m1_l');
-    setCameraTargetPreset({
-      position: CAMERA_PRESETS[0].position,
-      target: CAMERA_PRESETS[0].target,
-      nonce: Date.now(),
-    });
     showSnackbar({ message: 'Tüm tıkanıklık ve bulgu seçimleri sıfırlandı' });
   }, [showSnackbar]);
 
   const hasActiveState = occludedArteries.size > 0 || selectedFindingIds.length > 0;
-
   const currentNavMeta = NAV_ITEMS.find((n) => n.id === activeTab) ?? NAV_ITEMS[0];
 
   const getTabBadgeCount = (id: ActiveTab): number => {
@@ -307,9 +248,8 @@ export default function App() {
     >
       <OfflineIndicator />
 
-      {/* Android Material 3 Top App Bar (Compact 52px on mobile, 56px on desktop) */}
+      {/* Android Material 3 Top App Bar */}
       <header className="h-[52px] lg:h-14 shrink-0 flex items-center justify-between gap-4 px-4 lg:px-5 bg-[#0d131f] border-b border-slate-800/90 z-30">
-        {/* Left: App Icon + Single-line Title */}
         <button
           type="button"
           onClick={() => setActiveTab('vascular')}
@@ -317,20 +257,18 @@ export default function App() {
         >
           <img
             src="/icon.svg"
-            alt="SerebroVasküler 3D"
+            alt="SerebroVasküler 2D"
             className="w-7 h-7 rounded-lg shrink-0"
           />
           <span className="text-[15px] lg:text-base font-bold tracking-tight text-white whitespace-nowrap truncate">
-            SerebroVasküler 3D
+            SerebroVasküler Atlas
           </span>
         </button>
 
-        {/* Center Context Title on Desktop */}
         <span className="hidden md:block text-xs font-medium text-slate-400 whitespace-nowrap shrink-0">
           {currentNavMeta.label}
         </span>
 
-        {/* Right: Install PWA + Reset Action */}
         <div className="flex items-center gap-2 shrink-0">
           <AndroidInstallButton />
           <button
@@ -349,9 +287,9 @@ export default function App() {
         </div>
       </header>
 
-      {/* Material 3 Adaptive Body: Left Navigation Rail on Desktop + Main Stage + Mobile Bottom Bar */}
+      {/* Material 3 Adaptive Body */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
-        {/* Desktop Android Material 3 Navigation Rail */}
+        {/* Desktop Navigation Rail */}
         <nav
           aria-label="Ana gezinme"
           className="hidden lg:flex flex-col items-center justify-start gap-2 w-[84px] shrink-0 py-4 bg-[#0d131f] border-r border-slate-800/90 z-20"
@@ -393,7 +331,7 @@ export default function App() {
           })}
         </nav>
 
-        {/* Main Workspace Stage (extra bottom padding on mobile for 64px Android Bottom Bar) */}
+        {/* Main Workspace Stage */}
         <main className="flex-1 min-w-0 min-h-0 flex overflow-hidden pb-16 lg:pb-0">
           {activeTab === 'syndromes' ? (
             <div className="flex-1 min-w-0 h-full">
@@ -418,78 +356,25 @@ export default function App() {
             </div>
           ) : (
             <div className="flex-1 min-w-0 h-full flex flex-col lg:flex-row overflow-hidden">
-              {/* Primary Spatial Stage (3D Viewport and/or 2D Clickable Brain Map) */}
+              {/* Primary Pure 2D Stage */}
               <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden relative pb-[68px] lg:pb-0">
-                {activeTab === 'map' && (
-                  <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-[#0b101b] border-b border-slate-800/90">
-                    <span className="text-xs font-medium text-slate-300 truncate max-w-[55%] sm:max-w-none">
-                      {topLocalizedMatch
-                        ? `${topLocalizedMatch.region.shortName} · ${topLocalizedMatch.artery.code}`
-                        : 'Bulguları toplayın veya haritadan seçin'}
-                    </span>
-                    <div className="flex items-center gap-1 p-0.5 bg-[#121a2a] rounded-full border border-slate-800 shrink-0">
-                      {(
-                        [
-                          { id: '2d', label: '2D Harita' },
-                          { id: '3d', label: '3D Beyin' },
-                          { id: 'split', label: '3D + 2D' },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setMapDisplayMode(opt.id)}
-                          className={`px-3 py-1.5 text-xs font-medium rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            mapDisplayMode === opt.id
-                              ? 'bg-cyan-500/20 text-cyan-200'
-                              : 'text-slate-400 hover:text-slate-100'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                {activeTab === 'vascular' ? (
+                  <CerebralViewport2D
+                    selectedArteryId={selectedArteryId}
+                    occludedArteries={occludedArteries}
+                    onSelectArtery={handleSelectArtery}
+                  />
+                ) : (
+                  <InteractiveBrainMap2D
+                    selectedRegionId={selectedRegionId}
+                    highlightedRegionIds={highlightedRegionIds}
+                    responsibleArteryId={highlightedArteryId}
+                    onSelectRegion={handleSelectRegion}
+                  />
                 )}
-
-                {/* Spatial Canvas Container */}
-                <div className="flex-1 min-h-0 flex flex-col xl:flex-row overflow-hidden">
-                  {(activeTab === 'vascular' || mapDisplayMode !== '2d') && (
-                    <div
-                      className={`min-w-0 min-h-0 relative ${
-                        activeTab === 'map' && mapDisplayMode === 'split'
-                          ? 'flex-1 border-b xl:border-b-0 xl:border-r border-slate-800/90'
-                          : 'flex-1'
-                      }`}
-                    >
-                      <CerebralViewport3D
-                        mode={activeTab === 'map' ? 'map' : 'vascular'}
-                        selectedArteryId={selectedArteryId}
-                        occludedArteries={occludedArteries}
-                        selectedRegionId={selectedRegionId}
-                        highlightedRegionIds={highlightedRegionIds}
-                        highlightedArteryId={highlightedArteryId}
-                        cameraTargetPreset={cameraTargetPreset}
-                        onSelectArtery={handleSelectArtery}
-                        onSelectRegion={handleSelectRegion}
-                      />
-                    </div>
-                  )}
-
-                  {activeTab === 'map' && mapDisplayMode !== '3d' && (
-                    <div className="flex-1 min-w-0 min-h-0">
-                      <InteractiveBrainMap2D
-                        selectedRegionId={selectedRegionId}
-                        highlightedRegionIds={highlightedRegionIds}
-                        responsibleArteryId={highlightedArteryId}
-                        onSelectRegion={handleSelectRegion}
-                      />
-                    </div>
-                  )}
-                </div>
               </div>
 
-              {/* Material 3 Adaptive Sheet: Draggable Bottom Sheet on Android/Mobile, Side Sheet on Desktop */}
+              {/* Adaptive Bottom Sheet / Side Sheet */}
               <AndroidBottomSheet
                 peekTitle={
                   activeTab === 'vascular'
@@ -546,7 +431,7 @@ export default function App() {
         </main>
       </div>
 
-      {/* Android Material 3 Snackbar Notification */}
+      {/* Snackbar Notification */}
       {snackbar && (
         <div
           role="status"
@@ -570,7 +455,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Android Material 3 Fixed Bottom Navigation Bar (Mobile & Tablet < lg) */}
+      {/* Android Material 3 Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Alt uygulama çubuğu"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#0d131f] border-t border-slate-800/90 grid grid-cols-4 items-center px-1"

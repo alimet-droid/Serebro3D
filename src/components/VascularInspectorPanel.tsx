@@ -253,8 +253,8 @@ export const VascularInspectorPanel: React.FC<VascularInspectorPanelProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                3D modelde tıkanıklık distalindeki kan akışı durduruldu ve etkilenen beyin dokusu
-                iskemik çekirdek (kırmızı) ile penumbra (turuncu) hacmi olarak işaretlendi.
+                2D akış diyagramında tıkanıklık distalindeki kan akışı durduruldu ve etkilenen beyin
+                bölgesi iskemik alan (kırmızı) olarak işaretlendi.
               </p>
             </div>
           )}

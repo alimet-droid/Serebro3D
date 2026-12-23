@@ -31,14 +31,17 @@ import com.serebrovaskuler.atlas.data.ArterySpec
 import com.serebrovaskuler.atlas.data.AxialSliceLevel
 import com.serebrovaskuler.atlas.data.BrainMapView
 import com.serebrovaskuler.atlas.data.BrainRegionSpec
-import com.serebrovaskuler.atlas.data.ImagingModality
 import kotlin.math.hypot
 import kotlin.math.min
 
+enum class DiffusionDisplayMode(val label: String) {
+    COMBINED("Difüzyon + Alan"),
+    DWI_ONLY("Sadece Difüzyon"),
+    TERRITORY_ONLY("Etkilenen Alan")
+}
+
 /**
  * Interactive 2D Neurological Brain Map Canvas (Lateral, Medial, Brainstem)
- * Supports tap selection of brain regions and highlights matched regions from collected findings
- * as well as ischemic regions linked to occluded arteries.
  */
 @Composable
 fun InteractiveBrainMapCanvas(
@@ -56,7 +59,7 @@ fun InteractiveBrainMapCanvas(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(1.42f)
+            .aspectRatio(1.38f)
             .clip(RoundedCornerShape(16.dp))
             .background(Color(0xFF0B1220))
             .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(16.dp))
@@ -87,33 +90,12 @@ fun InteractiveBrainMapCanvas(
             val w = size.width
             val h = size.height
 
-            // Subtle anatomical grid
-            val gridStep = w / 12f
-            for (i in 1..11) {
-                drawLine(
-                    color = Color(0xFF162235),
-                    start = Offset(i * gridStep, 0f),
-                    end = Offset(i * gridStep, h),
-                    strokeWidth = 1f
-                )
-            }
-            val rowStep = h / 8f
-            for (j in 1..7) {
-                drawLine(
-                    color = Color(0xFF162235),
-                    start = Offset(0f, j * rowStep),
-                    end = Offset(w, j * rowStep),
-                    strokeWidth = 1f
-                )
-            }
-
             when (view) {
                 BrainMapView.LATERAL -> drawLateralSilhouette(w, h)
                 BrainMapView.MEDIAL -> drawMedialSilhouette(w, h)
                 BrainMapView.BRAINSTEM -> drawBrainstemSilhouette(w, h)
             }
 
-            // Region nodes
             val labelPaint = Paint().apply {
                 isAntiAlias = true
                 textAlign = Paint.Align.CENTER
@@ -145,7 +127,6 @@ fun InteractiveBrainMapCanvas(
                     else -> Color(0xFF64748B)
                 }
 
-                // Glow halo for active regions
                 if (isSelected || isTopMatch || isOccluded || isMatched) {
                     drawCircle(
                         brush = Brush.radialGradient(
@@ -158,7 +139,6 @@ fun InteractiveBrainMapCanvas(
                     )
                 }
 
-                // Node fill + border
                 drawCircle(
                     color = accent.copy(alpha = if (isSelected || isTopMatch || isOccluded) 0.34f else 0.18f),
                     radius = r,
@@ -170,15 +150,12 @@ fun InteractiveBrainMapCanvas(
                     center = Offset(cx, cy),
                     style = Stroke(width = if (isSelected || isTopMatch) 4.5f else 2.5f)
                 )
-
-                // Inner core dot
                 drawCircle(
                     color = Color.White.copy(alpha = 0.9f),
                     radius = r * 0.18f,
                     center = Offset(cx, cy)
                 )
 
-                // Label
                 labelPaint.color = when {
                     isOccluded -> android.graphics.Color.rgb(254, 202, 202)
                     isTopMatch -> android.graphics.Color.rgb(254, 240, 138)
@@ -190,7 +167,6 @@ fun InteractiveBrainMapCanvas(
                 drawContext.canvas.nativeCanvas.drawText(reg.brodmann, cx, textY + subPaint.textSize + 2f, subPaint)
             }
 
-            // Orientation hints
             val orientPaint = Paint().apply {
                 isAntiAlias = true
                 textSize = (w * 0.024f).coerceIn(18f, 28f)
@@ -225,16 +201,11 @@ private fun DrawScope.drawLateralSilhouette(w: Float, h: Float) {
     drawPath(cortexPath, color = Color(0xFF17253B))
     drawPath(cortexPath, color = Color(0xFF334155), style = Stroke(width = 3.5f))
 
-    // Sylvian fissure & central sulcus hints
     val sylvian = Path().apply {
         moveTo(w * 0.34f, h * 0.59f)
         cubicTo(w * 0.46f, h * 0.54f, w * 0.58f, h * 0.50f, w * 0.68f, h * 0.46f)
     }
-    drawPath(
-        sylvian,
-        color = Color(0xFF475569),
-        style = Stroke(width = 3f, cap = StrokeCap.Round)
-    )
+    drawPath(sylvian, color = Color(0xFF475569), style = Stroke(width = 3f, cap = StrokeCap.Round))
 
     val centralSulcus = Path().apply {
         moveTo(w * 0.52f, h * 0.16f)
@@ -243,13 +214,9 @@ private fun DrawScope.drawLateralSilhouette(w: Float, h: Float) {
     drawPath(
         centralSulcus,
         color = Color(0xFF475569),
-        style = Stroke(
-            width = 2.5f,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
-        )
+        style = Stroke(width = 2.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
     )
 
-    // Cerebellum + brainstem silhouette
     drawOval(
         color = Color(0xFF121E31),
         topLeft = Offset(w * 0.58f, h * 0.68f),
@@ -275,7 +242,6 @@ private fun DrawScope.drawMedialSilhouette(w: Float, h: Float) {
     drawPath(medialPath, color = Color(0xFF17253B))
     drawPath(medialPath, color = Color(0xFF334155), style = Stroke(width = 3.5f))
 
-    // Corpus callosum arch
     val callosum = Path().apply {
         moveTo(w * 0.31f, h * 0.50f)
         cubicTo(w * 0.36f, h * 0.38f, w * 0.56f, h * 0.37f, w * 0.65f, h * 0.50f)
@@ -285,7 +251,6 @@ private fun DrawScope.drawMedialSilhouette(w: Float, h: Float) {
     drawPath(callosum, color = Color(0xFF233551))
     drawPath(callosum, color = Color(0xFF475569), style = Stroke(width = 2.2f))
 
-    // Calcarine sulcus hint
     drawLine(
         color = Color(0xFF475569),
         start = Offset(w * 0.64f, h * 0.56f),
@@ -295,7 +260,6 @@ private fun DrawScope.drawMedialSilhouette(w: Float, h: Float) {
 }
 
 private fun DrawScope.drawBrainstemSilhouette(w: Float, h: Float) {
-    // Midbrain + Pons + Medulla column
     val stem = Path().apply {
         moveTo(w * 0.36f, h * 0.15f)
         lineTo(w * 0.56f, h * 0.15f)
@@ -309,7 +273,6 @@ private fun DrawScope.drawBrainstemSilhouette(w: Float, h: Float) {
     drawPath(stem, color = Color(0xFF17253B))
     drawPath(stem, color = Color(0xFF334155), style = Stroke(width = 3.5f))
 
-    // Cerebellum lobe on posterior/right side
     drawOval(
         color = Color(0xFF142136),
         topLeft = Offset(w * 0.57f, h * 0.38f),
@@ -322,7 +285,6 @@ private fun DrawScope.drawBrainstemSilhouette(w: Float, h: Float) {
         style = Stroke(width = 3f)
     )
 
-    // Basilar artery line
     drawLine(
         color = Color(0xFFEF4444).copy(alpha = 0.65f),
         start = Offset(w * 0.46f, h * 0.22f),
@@ -333,287 +295,504 @@ private fun DrawScope.drawBrainstemSilhouette(w: Float, h: Float) {
 }
 
 /**
- * Axial MRI (DWI / ADC / FLAIR) & Non-Contrast CT Canvas correlated with arterial territories.
- * Follows standard radiological convention: Patient Right on viewer Left (R), Patient Left on viewer Right (L).
+ * High-Detail Large Axial Diffusion MRI (DWI b1000) & Affected Vascular Territory Canvas.
+ * Shows detailed cortical gyri/sulci ribbon, white/gray matter differentiation, internal capsule,
+ * basal ganglia, thalamus, insula, midbrain/pons/cerebellar folia, plus DWI restriction & affected area.
  */
 @Composable
-fun AxialNeuroimagingCanvas(
-    modality: ImagingModality,
+fun DetailedDiffusionSliceCanvas(
     sliceLevel: AxialSliceLevel,
+    displayMode: DiffusionDisplayMode,
     highlightedArteries: List<ArterySpec>,
     occludedIds: Set<String>,
+    showAnatomicalLabels: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(Color(0xFF04070D))
-            .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(14.dp))
+            .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(18.dp))
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             val cx = w * 0.5f
-            val cy = h * 0.5f
-            val rx = w * 0.36f
-            val ry = h * 0.42f
+            val cy = h * 0.51f
+            val rx = w * 0.39f
+            val ry = h * 0.43f
 
-            // Modality-specific tissue grayscale palette
-            val (skullColor, csfColor, parenchymaColor, deepGrayColor) = when (modality) {
-                ImagingModality.CT -> listOf(
-                    Color(0xFFE5E7EB),
-                    Color(0xFF0B0F17),
-                    Color(0xFF47505E),
-                    Color(0xFF5B6575)
-                )
-                ImagingModality.DWI -> listOf(
-                    Color(0xFF1A202C),
-                    Color(0xFF070A10),
-                    Color(0xFF3E4652),
-                    Color(0xFF495260)
-                )
-                ImagingModality.ADC -> listOf(
-                    Color(0xFF181E28),
-                    Color(0xFFCBD5E1),
-                    Color(0xFF64748B),
-                    Color(0xFF5A687A)
-                )
-                ImagingModality.FLAIR -> listOf(
-                    Color(0xFF283142),
-                    Color(0xFF090D14),
-                    Color(0xFF4D5768),
-                    Color(0xFF3F4858)
-                )
-            }
+            val skullBorder = Color(0xFF263142)
+            val csfDark = Color(0xFF070B12)
+            val cortexGray = Color(0xFF4C5768)
+            val whiteMatter = Color(0xFF343D4B)
+            val deepNuclei = Color(0xFF566376)
+            val capsuleBand = Color(0xFF2A3240)
+            val sulcusInk = Color(0xFF111826)
 
-            // Skull outer table
+            // Cranial vault outer contour
             drawOval(
-                color = skullColor,
-                topLeft = Offset(cx - rx * 1.10f, cy - ry * 1.09f),
-                size = Size(rx * 2.20f, ry * 2.18f),
-                style = Stroke(width = if (modality == ImagingModality.CT) w * 0.036f else w * 0.018f)
+                color = Color(0xFF0F1521),
+                topLeft = Offset(cx - rx * 1.09f, cy - ry * 1.07f),
+                size = Size(rx * 2.18f, ry * 2.14f)
+            )
+            drawOval(
+                color = skullBorder,
+                topLeft = Offset(cx - rx * 1.09f, cy - ry * 1.07f),
+                size = Size(rx * 2.18f, ry * 2.14f),
+                style = Stroke(width = w * 0.016f)
             )
 
-            // Subarachnoid CSF space
+            // Subarachnoid CSF ring
             drawOval(
-                color = csfColor,
-                topLeft = Offset(cx - rx * 1.02f, cy - ry * 1.01f),
-                size = Size(rx * 2.04f, ry * 2.02f)
+                color = csfDark,
+                topLeft = Offset(cx - rx * 1.02f, cy - ry * 1.00f),
+                size = Size(rx * 2.04f, ry * 2.00f)
             )
 
-            // Cerebral hemispheres / Posterior fossa anatomy depending on slice level
             when (sliceLevel) {
                 AxialSliceLevel.HIGH_CONVEXITY -> {
+                    // Cortical ribbon hemispheres
                     drawOval(
-                        color = parenchymaColor,
-                        topLeft = Offset(cx - rx * 0.90f, cy - ry * 0.92f),
-                        size = Size(rx * 1.80f, ry * 1.84f)
+                        color = cortexGray,
+                        topLeft = Offset(cx - rx * 0.90f, cy - ry * 0.91f),
+                        size = Size(rx * 1.80f, ry * 1.82f)
                     )
-                    // Interhemispheric falx
+                    // Centrum semiovale white matter
+                    drawOval(
+                        color = whiteMatter,
+                        topLeft = Offset(cx - rx * 0.72f, cy - ry * 0.72f),
+                        size = Size(rx * 0.62f, ry * 1.44f)
+                    )
+                    drawOval(
+                        color = whiteMatter,
+                        topLeft = Offset(cx + rx * 0.10f, cy - ry * 0.72f),
+                        size = Size(rx * 0.62f, ry * 1.44f)
+                    )
+                    // Falx cerebri
                     drawLine(
-                        color = csfColor,
+                        color = csfDark,
                         start = Offset(cx, cy - ry * 0.92f),
                         end = Offset(cx, cy + ry * 0.92f),
-                        strokeWidth = w * 0.014f
+                        strokeWidth = w * 0.016f
                     )
-                    // Cortical sulci striations
-                    for (s in -2..2) {
-                        val yPos = cy + s * ry * 0.30f
+                    // Deep cortical sulci + Central Sulcus (hand knob omega)
+                    val sulciPositions = listOf(-0.62f, -0.30f, 0.04f, 0.36f, 0.64f)
+                    sulciPositions.forEachIndexed { idx, frac ->
+                        val yPos = cy + ry * frac
+                        val depth = if (idx == 2) 0.44f else 0.30f
+                        val strokeW = if (idx == 2) w * 0.012f else w * 0.008f
                         drawLine(
-                            color = csfColor.copy(alpha = 0.65f),
-                            start = Offset(cx - rx * 0.88f, yPos),
-                            end = Offset(cx - rx * 0.56f, yPos + h * 0.03f),
-                            strokeWidth = w * 0.010f
+                            color = sulcusInk,
+                            start = Offset(cx - rx * 0.87f, yPos),
+                            end = Offset(cx - rx * (0.87f - depth), yPos + ry * 0.08f),
+                            strokeWidth = strokeW,
+                            cap = StrokeCap.Round
                         )
                         drawLine(
-                            color = csfColor.copy(alpha = 0.65f),
-                            start = Offset(cx + rx * 0.88f, yPos),
-                            end = Offset(cx + rx * 0.56f, yPos + h * 0.03f),
-                            strokeWidth = w * 0.010f
+                            color = sulcusInk,
+                            start = Offset(cx + rx * 0.87f, yPos),
+                            end = Offset(cx + rx * (0.87f - depth), yPos + ry * 0.08f),
+                            strokeWidth = strokeW,
+                            cap = StrokeCap.Round
                         )
                     }
+                    // Paracentral lobule medial indentations
+                    drawLine(
+                        color = sulcusInk,
+                        start = Offset(cx - rx * 0.04f, cy + ry * 0.05f),
+                        end = Offset(cx - rx * 0.22f, cy + ry * 0.10f),
+                        strokeWidth = w * 0.008f,
+                        cap = StrokeCap.Round
+                    )
+                    drawLine(
+                        color = sulcusInk,
+                        start = Offset(cx + rx * 0.04f, cy + ry * 0.05f),
+                        end = Offset(cx + rx * 0.22f, cy + ry * 0.10f),
+                        strokeWidth = w * 0.008f,
+                        cap = StrokeCap.Round
+                    )
                 }
 
                 AxialSliceLevel.BASAL_GANGLIA -> {
+                    // Full cortical ribbon
                     drawOval(
-                        color = parenchymaColor,
-                        topLeft = Offset(cx - rx * 0.96f, cy - ry * 0.95f),
-                        size = Size(rx * 1.92f, ry * 1.90f)
+                        color = cortexGray,
+                        topLeft = Offset(cx - rx * 0.96f, cy - ry * 0.94f),
+                        size = Size(rx * 1.92f, ry * 1.88f)
                     )
-                    // Falx
+                    // Subcortical white matter lobes
+                    drawOval(
+                        color = whiteMatter,
+                        topLeft = Offset(cx - rx * 0.80f, cy - ry * 0.78f),
+                        size = Size(rx * 1.60f, ry * 1.56f)
+                    )
+                    // Cortical sulci indentations around perimeter
+                    val lateralSulci = listOf(-0.60f, -0.34f, 0.28f, 0.58f)
+                    lateralSulci.forEach { frac ->
+                        val yPos = cy + ry * frac
+                        drawLine(
+                            color = sulcusInk,
+                            start = Offset(cx - rx * 0.94f, yPos),
+                            end = Offset(cx - rx * 0.74f, yPos + ry * 0.04f),
+                            strokeWidth = w * 0.009f,
+                            cap = StrokeCap.Round
+                        )
+                        drawLine(
+                            color = sulcusInk,
+                            start = Offset(cx + rx * 0.94f, yPos),
+                            end = Offset(cx + rx * 0.74f, yPos + ry * 0.04f),
+                            strokeWidth = w * 0.009f,
+                            cap = StrokeCap.Round
+                        )
+                    }
+                    // Anterior & Posterior Interhemispheric fissure
                     drawLine(
-                        color = csfColor,
+                        color = csfDark,
                         start = Offset(cx, cy - ry * 0.95f),
-                        end = Offset(cx, cy - ry * 0.25f),
-                        strokeWidth = w * 0.012f
+                        end = Offset(cx, cy - ry * 0.34f),
+                        strokeWidth = w * 0.014f
                     )
                     drawLine(
-                        color = csfColor,
-                        start = Offset(cx, cy + ry * 0.30f),
+                        color = csfDark,
+                        start = Offset(cx, cy + ry * 0.34f),
                         end = Offset(cx, cy + ry * 0.95f),
-                        strokeWidth = w * 0.012f
+                        strokeWidth = w * 0.014f
                     )
-                    // Lentiform nuclei (bilateral)
-                    drawOval(
-                        color = deepGrayColor,
-                        topLeft = Offset(cx - rx * 0.44f, cy - ry * 0.14f),
-                        size = Size(rx * 0.24f, ry * 0.28f)
-                    )
-                    drawOval(
-                        color = deepGrayColor,
-                        topLeft = Offset(cx + rx * 0.20f, cy - ry * 0.14f),
-                        size = Size(rx * 0.24f, ry * 0.28f)
-                    )
-                    // Thalami (bilateral)
-                    drawOval(
-                        color = deepGrayColor,
-                        topLeft = Offset(cx - rx * 0.20f, cy + ry * 0.02f),
-                        size = Size(rx * 0.17f, ry * 0.24f)
-                    )
-                    drawOval(
-                        color = deepGrayColor,
-                        topLeft = Offset(cx + rx * 0.03f, cy + ry * 0.02f),
-                        size = Size(rx * 0.17f, ry * 0.24f)
-                    )
-                    // Frontal horns of lateral ventricles (butterfly)
+                    // Sylvian fissures & Insular ribbon
+                    val leftSylvian = Path().apply {
+                        moveTo(cx - rx * 0.95f, cy - ry * 0.14f)
+                        quadraticTo(cx - rx * 0.68f, cy - ry * 0.10f, cx - rx * 0.62f, cy + ry * 0.08f)
+                    }
+                    val rightSylvian = Path().apply {
+                        moveTo(cx + rx * 0.95f, cy - ry * 0.14f)
+                        quadraticTo(cx + rx * 0.68f, cy - ry * 0.10f, cx + rx * 0.62f, cy + ry * 0.08f)
+                    }
+                    drawPath(leftSylvian, color = csfDark, style = Stroke(width = w * 0.014f, cap = StrokeCap.Round))
+                    drawPath(rightSylvian, color = csfDark, style = Stroke(width = w * 0.014f, cap = StrokeCap.Round))
+
+                    // Corpus callosum genu & splenium
                     drawRoundRect(
-                        color = csfColor,
-                        topLeft = Offset(cx - rx * 0.18f, cy - ry * 0.34f),
-                        size = Size(rx * 0.14f, ry * 0.28f),
-                        cornerRadius = CornerRadius(14f, 14f)
+                        color = Color(0xFF445063),
+                        topLeft = Offset(cx - rx * 0.24f, cy - ry * 0.36f),
+                        size = Size(rx * 0.48f, ry * 0.09f),
+                        cornerRadius = CornerRadius(18f, 18f)
                     )
                     drawRoundRect(
-                        color = csfColor,
-                        topLeft = Offset(cx + rx * 0.04f, cy - ry * 0.34f),
-                        size = Size(rx * 0.14f, ry * 0.28f),
-                        cornerRadius = CornerRadius(14f, 14f)
+                        color = Color(0xFF445063),
+                        topLeft = Offset(cx - rx * 0.26f, cy + ry * 0.26f),
+                        size = Size(rx * 0.52f, ry * 0.10f),
+                        cornerRadius = CornerRadius(18f, 18f)
                     )
+
+                    // Frontal horns of lateral ventricles
+                    drawRoundRect(
+                        color = csfDark,
+                        topLeft = Offset(cx - rx * 0.19f, cy - ry * 0.30f),
+                        size = Size(rx * 0.16f, ry * 0.24f),
+                        cornerRadius = CornerRadius(16f, 16f)
+                    )
+                    drawRoundRect(
+                        color = csfDark,
+                        topLeft = Offset(cx + rx * 0.03f, cy - ry * 0.30f),
+                        size = Size(rx * 0.16f, ry * 0.24f),
+                        cornerRadius = CornerRadius(16f, 16f)
+                    )
+                    // Occipital horns / trigones
+                    drawOval(
+                        color = csfDark,
+                        topLeft = Offset(cx - rx * 0.34f, cy + ry * 0.28f),
+                        size = Size(rx * 0.14f, ry * 0.24f)
+                    )
+                    drawOval(
+                        color = csfDark,
+                        topLeft = Offset(cx + rx * 0.20f, cy + ry * 0.28f),
+                        size = Size(rx * 0.14f, ry * 0.24f)
+                    )
+                    // Third ventricle
+                    drawRoundRect(
+                        color = csfDark,
+                        topLeft = Offset(cx - rx * 0.025f, cy - ry * 0.03f),
+                        size = Size(rx * 0.05f, ry * 0.22f),
+                        cornerRadius = CornerRadius(6f, 6f)
+                    )
+
+                    // Caudate Heads
+                    drawOval(
+                        color = deepNuclei,
+                        topLeft = Offset(cx - rx * 0.26f, cy - ry * 0.26f),
+                        size = Size(rx * 0.12f, ry * 0.18f)
+                    )
+                    drawOval(
+                        color = deepNuclei,
+                        topLeft = Offset(cx + rx * 0.14f, cy - ry * 0.26f),
+                        size = Size(rx * 0.12f, ry * 0.18f)
+                    )
+
+                    // Lentiform Nuclei (Putamen + Globus Pallidus wedge)
+                    val rightLentiform = Path().apply {
+                        moveTo(cx - rx * 0.30f, cy - ry * 0.14f)
+                        lineTo(cx - rx * 0.54f, cy + ry * 0.01f)
+                        lineTo(cx - rx * 0.31f, cy + ry * 0.16f)
+                        close()
+                    }
+                    val leftLentiform = Path().apply {
+                        moveTo(cx + rx * 0.30f, cy - ry * 0.14f)
+                        lineTo(cx + rx * 0.54f, cy + ry * 0.01f)
+                        lineTo(cx + rx * 0.31f, cy + ry * 0.16f)
+                        close()
+                    }
+                    drawPath(rightLentiform, color = deepNuclei)
+                    drawPath(leftLentiform, color = deepNuclei)
+
+                    // Paired Thalami
+                    drawOval(
+                        color = deepNuclei,
+                        topLeft = Offset(cx - rx * 0.24f, cy - ry * 0.02f),
+                        size = Size(rx * 0.20f, ry * 0.26f)
+                    )
+                    drawOval(
+                        color = deepNuclei,
+                        topLeft = Offset(cx + rx * 0.04f, cy - ry * 0.02f),
+                        size = Size(rx * 0.20f, ry * 0.26f)
+                    )
+
+                    // Internal Capsule V-shaped white matter tracts (Anterior limb, Genu, Posterior limb)
+                    val rightIC = Path().apply {
+                        moveTo(cx - rx * 0.34f, cy - ry * 0.24f)
+                        lineTo(cx - rx * 0.24f, cy - ry * 0.04f)
+                        lineTo(cx - rx * 0.34f, cy + ry * 0.18f)
+                    }
+                    val leftIC = Path().apply {
+                        moveTo(cx + rx * 0.34f, cy - ry * 0.24f)
+                        lineTo(cx + rx * 0.24f, cy - ry * 0.04f)
+                        lineTo(cx + rx * 0.34f, cy + ry * 0.18f)
+                    }
+                    drawPath(rightIC, color = capsuleBand, style = Stroke(width = w * 0.014f, cap = StrokeCap.Round))
+                    drawPath(leftIC, color = capsuleBand, style = Stroke(width = w * 0.014f, cap = StrokeCap.Round))
                 }
 
                 AxialSliceLevel.MIDBRAIN -> {
-                    // Temporal + occipital lobes
+                    // Frontal & Temporal lobes
                     drawOval(
-                        color = parenchymaColor,
-                        topLeft = Offset(cx - rx * 0.90f, cy - ry * 0.85f),
-                        size = Size(rx * 1.80f, ry * 1.72f)
+                        color = cortexGray,
+                        topLeft = Offset(cx - rx * 0.90f, cy - ry * 0.86f),
+                        size = Size(rx * 1.80f, ry * 1.48f)
                     )
-                    // Perimesencephalic cistern
                     drawOval(
-                        color = csfColor,
-                        topLeft = Offset(cx - rx * 0.34f, cy - ry * 0.20f),
-                        size = Size(rx * 0.68f, ry * 0.44f)
+                        color = whiteMatter,
+                        topLeft = Offset(cx - rx * 0.74f, cy - ry * 0.70f),
+                        size = Size(rx * 1.48f, ry * 1.18f)
                     )
-                    // Midbrain ("Mickey Mouse" cerebral peduncles)
+                    // Ambient & Suprasellar CSF cistern
                     drawOval(
-                        color = deepGrayColor,
-                        topLeft = Offset(cx - rx * 0.22f, cy - ry * 0.14f),
-                        size = Size(rx * 0.44f, ry * 0.30f)
+                        color = csfDark,
+                        topLeft = Offset(cx - rx * 0.38f, cy - ry * 0.24f),
+                        size = Size(rx * 0.76f, ry * 0.50f)
                     )
-                    // Superior cerebellum posteriorly
+                    // Superior Cerebellum posteriorly with folia lines
                     drawOval(
-                        color = parenchymaColor.copy(alpha = 0.9f),
-                        topLeft = Offset(cx - rx * 0.56f, cy + ry * 0.18f),
-                        size = Size(rx * 1.12f, ry * 0.58f)
+                        color = cortexGray,
+                        topLeft = Offset(cx - rx * 0.64f, cy + ry * 0.18f),
+                        size = Size(rx * 1.28f, ry * 0.68f)
                     )
+                    for (f in 0..3) {
+                        val fy = cy + ry * (0.34f + f * 0.12f)
+                        drawLine(
+                            color = sulcusInk,
+                            start = Offset(cx - rx * 0.52f, fy),
+                            end = Offset(cx + rx * 0.52f, fy),
+                            strokeWidth = w * 0.006f
+                        )
+                    }
+                    // Classic Midbrain ("Mickey Mouse" Cerebral Peduncles)
+                    val midbrain = Path().apply {
+                        moveTo(cx, cy - ry * 0.10f)
+                        cubicTo(cx - rx * 0.14f, cy - ry * 0.22f, cx - rx * 0.30f, cy - ry * 0.16f, cx - rx * 0.26f, cy + ry * 0.02f)
+                        cubicTo(cx - rx * 0.22f, cy + ry * 0.16f, cx - rx * 0.10f, cy + ry * 0.20f, cx, cy + ry * 0.18f)
+                        cubicTo(cx + rx * 0.10f, cy + ry * 0.20f, cx + rx * 0.22f, cy + ry * 0.16f, cx + rx * 0.26f, cy + ry * 0.02f)
+                        cubicTo(cx + rx * 0.30f, cy - ry * 0.16f, cx + rx * 0.14f, cy - ry * 0.22f, cx, cy - ry * 0.10f)
+                        close()
+                    }
+                    drawPath(midbrain, color = deepNuclei)
+                    // Red nuclei & cerebral aqueduct
+                    drawCircle(color = Color(0xFF3A4454), radius = rx * 0.055f, center = Offset(cx - rx * 0.08f, cy + ry * 0.02f))
+                    drawCircle(color = Color(0xFF3A4454), radius = rx * 0.055f, center = Offset(cx + rx * 0.08f, cy + ry * 0.02f))
+                    drawCircle(color = csfDark, radius = rx * 0.028f, center = Offset(cx, cy + ry * 0.11f))
                 }
 
                 AxialSliceLevel.PONS_MEDULLA -> {
-                    // Cerebellar hemispheres
+                    // Temporal poles anteriorly
                     drawOval(
-                        color = parenchymaColor,
-                        topLeft = Offset(cx - rx * 0.82f, cy - ry * 0.02f),
-                        size = Size(rx * 1.64f, ry * 0.84f)
+                        color = cortexGray.copy(alpha = 0.78f),
+                        topLeft = Offset(cx - rx * 0.84f, cy - ry * 0.64f),
+                        size = Size(rx * 0.44f, ry * 0.48f)
                     )
-                    // Prepontine cistern
                     drawOval(
-                        color = csfColor,
-                        topLeft = Offset(cx - rx * 0.54f, cy - ry * 0.46f),
-                        size = Size(rx * 1.08f, ry * 0.52f)
+                        color = cortexGray.copy(alpha = 0.78f),
+                        topLeft = Offset(cx + rx * 0.40f, cy - ry * 0.64f),
+                        size = Size(rx * 0.44f, ry * 0.48f)
                     )
-                    // Pons / Medulla
+                    // Prepontine CSF cistern
                     drawOval(
-                        color = deepGrayColor,
-                        topLeft = Offset(cx - rx * 0.26f, cy - ry * 0.32f),
-                        size = Size(rx * 0.52f, ry * 0.44f)
+                        color = csfDark,
+                        topLeft = Offset(cx - rx * 0.58f, cy - ry * 0.50f),
+                        size = Size(rx * 1.16f, ry * 0.54f)
                     )
-                    // 4th ventricle
+                    // Cerebellar hemispheres + folia
                     drawOval(
-                        color = csfColor,
-                        topLeft = Offset(cx - rx * 0.08f, cy + ry * 0.06f),
-                        size = Size(rx * 0.16f, ry * 0.12f)
+                        color = cortexGray,
+                        topLeft = Offset(cx - rx * 0.84f, cy + ry * 0.04f),
+                        size = Size(rx * 1.68f, ry * 0.84f)
+                    )
+                    for (f in 0..4) {
+                        val fy = cy + ry * (0.22f + f * 0.13f)
+                        drawLine(
+                            color = sulcusInk,
+                            start = Offset(cx - rx * 0.72f, fy),
+                            end = Offset(cx - rx * 0.08f, fy + ry * 0.03f),
+                            strokeWidth = w * 0.006f
+                        )
+                        drawLine(
+                            color = sulcusInk,
+                            start = Offset(cx + rx * 0.72f, fy),
+                            end = Offset(cx + rx * 0.08f, fy + ry * 0.03f),
+                            strokeWidth = w * 0.006f
+                        )
+                    }
+                    // Pons & Middle Cerebellar Peduncles
+                    drawOval(
+                        color = deepNuclei,
+                        topLeft = Offset(cx - rx * 0.34f, cy - ry * 0.32f),
+                        size = Size(rx * 0.68f, ry * 0.46f)
+                    )
+                    // Medulla overlay core
+                    drawOval(
+                        color = whiteMatter.copy(alpha = 0.75f),
+                        topLeft = Offset(cx - rx * 0.18f, cy + ry * 0.06f),
+                        size = Size(rx * 0.36f, ry * 0.22f)
+                    )
+                    // 4th Ventricle
+                    val fourthVentricle = Path().apply {
+                        moveTo(cx, cy + ry * 0.03f)
+                        lineTo(cx + rx * 0.11f, cy + ry * 0.12f)
+                        lineTo(cx, cy + ry * 0.18f)
+                        lineTo(cx - rx * 0.11f, cy + ry * 0.12f)
+                        close()
+                    }
+                    drawPath(fourthVentricle, color = csfDark)
+                    // Basilar artery flow void
+                    drawCircle(
+                        color = Color(0xFF020617),
+                        radius = rx * 0.036f,
+                        center = Offset(cx, cy - ry * 0.35f)
                     )
                 }
             }
 
-            // Render ischemic territory overlays for active arteries on this slice
+            // Highlighted Affected Vascular Territory & Diffusion Restriction (DWI)
             val sliceArteries = highlightedArteries.filter { it.sliceLevel == sliceLevel }
+            val showDwi = displayMode == DiffusionDisplayMode.COMBINED || displayMode == DiffusionDisplayMode.DWI_ONLY
+            val showTerritory = displayMode == DiffusionDisplayMode.COMBINED || displayMode == DiffusionDisplayMode.TERRITORY_ONLY
+
             sliceArteries.forEach { art ->
                 val lx = art.sliceNormX * w
                 val ly = art.sliceNormY * h
-                val lr = art.sliceRadiusNorm * w
+                val lr = art.sliceRadiusNorm * w * 1.15f
                 val isOccluded = art.id in occludedIds
 
-                val (coreColor, rimColor) = when (modality) {
-                    ImagingModality.CT -> Pair(
-                        Color(0xFF1F2633).copy(alpha = if (isOccluded) 0.82f else 0.48f),
-                        if (isOccluded) Color(0xFFEF4444) else Color(0xFF38BDF8)
+                if (showTerritory) {
+                    val areaColor = if (isOccluded) Color(0xFFEF4444) else Color(0xFF38BDF8)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(areaColor.copy(alpha = if (isOccluded) 0.45f else 0.30f), Color.Transparent),
+                            center = Offset(lx, ly),
+                            radius = lr * 1.38f
+                        ),
+                        radius = lr * 1.38f,
+                        center = Offset(lx, ly)
                     )
-                    ImagingModality.DWI -> Pair(
-                        Color(0xFFF8FAFC).copy(alpha = if (isOccluded) 0.94f else 0.58f),
-                        if (isOccluded) Color(0xFFF59E0B) else Color(0xFF38BDF8)
-                    )
-                    ImagingModality.ADC -> Pair(
-                        Color(0xFF090D16).copy(alpha = if (isOccluded) 0.92f else 0.58f),
-                        if (isOccluded) Color(0xFFEF4444) else Color(0xFF38BDF8)
-                    )
-                    ImagingModality.FLAIR -> Pair(
-                        Color(0xFFE2E8F0).copy(alpha = if (isOccluded) 0.82f else 0.48f),
-                        if (isOccluded) Color(0xFFF59E0B) else Color(0xFF38BDF8)
+                    drawCircle(
+                        color = areaColor.copy(alpha = 0.92f),
+                        radius = lr * 1.08f,
+                        center = Offset(lx, ly),
+                        style = Stroke(
+                            width = if (isOccluded) 4f else 3f,
+                            pathEffect = if (isOccluded) null else PathEffect.dashPathEffect(floatArrayOf(12f, 8f))
+                        )
                     )
                 }
 
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(coreColor, coreColor.copy(alpha = 0.25f), Color.Transparent),
-                        center = Offset(lx, ly),
-                        radius = lr * 1.25f
-                    ),
-                    radius = lr * 1.25f,
-                    center = Offset(lx, ly)
-                )
-                drawCircle(
-                    color = rimColor.copy(alpha = 0.88f),
-                    radius = lr,
-                    center = Offset(lx, ly),
-                    style = Stroke(
-                        width = if (isOccluded) 3.2f else 2f,
-                        pathEffect = if (isOccluded) null else PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
-                    )
-                )
-
-                // Hyperdense artery sign on CT for proximal MCA or Basilar occlusion
-                if (modality == ImagingModality.CT && isOccluded &&
-                    (art.id == "mca_m1_l" || art.id == "mca_m1_r" || art.id == "basilar")
-                ) {
-                    val clotOffset = when (art.id) {
-                        "mca_m1_l" -> Offset(cx + rx * 0.28f, cy - ry * 0.14f)
-                        "mca_m1_r" -> Offset(cx - rx * 0.28f, cy - ry * 0.14f)
-                        else -> Offset(cx, cy - ry * 0.34f)
-                    }
+                if (showDwi) {
+                    // Authentic vivid white b1000 diffusion restriction signal
                     drawCircle(
-                        color = Color(0xFFFFFFFF),
-                        radius = w * 0.022f,
-                        center = clotOffset
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFFFFFFFF).copy(alpha = if (isOccluded) 0.96f else 0.72f),
+                                Color(0xFFE2E8F0).copy(alpha = if (isOccluded) 0.75f else 0.35f),
+                                Color.Transparent
+                            ),
+                            center = Offset(lx, ly),
+                            radius = lr * 1.05f
+                        ),
+                        radius = lr * 1.05f,
+                        center = Offset(lx, ly)
                     )
+                }
+
+                // Active lesion callout label directly on the large slice
+                if (showAnatomicalLabels) {
+                    val calloutPaint = Paint().apply {
+                        isAntiAlias = true
+                        textAlign = Paint.Align.CENTER
+                        textSize = (w * 0.032f).coerceIn(22f, 34f)
+                        color = if (isOccluded) android.graphics.Color.rgb(254, 240, 138) else android.graphics.Color.rgb(186, 230, 253)
+                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                        setShadowLayer(6f, 0f, 2f, android.graphics.Color.BLACK)
+                    }
+                    val labelY = if (ly > h * 0.75f) ly - lr - 14f else ly + lr + calloutPaint.textSize + 8f
+                    drawContext.canvas.nativeCanvas.drawText(art.code, lx, labelY, calloutPaint)
                 }
             }
 
-            // Radiological Orientation Markers (R / L / A / P) & Modality badge
+            // Subtle anatomical landmark labels on large view
+            if (showAnatomicalLabels && w >= 420f) {
+                val landmarkPaint = Paint().apply {
+                    isAntiAlias = true
+                    textAlign = Paint.Align.CENTER
+                    textSize = (w * 0.023f).coerceIn(17f, 24f)
+                    color = android.graphics.Color.argb(175, 203, 213, 225)
+                    setShadowLayer(4f, 0f, 1f, android.graphics.Color.BLACK)
+                }
+                val c = drawContext.canvas.nativeCanvas
+                when (sliceLevel) {
+                    AxialSliceLevel.BASAL_GANGLIA -> {
+                        c.drawText("Talamus", cx, cy + ry * 0.14f, landmarkPaint)
+                        c.drawText("Lentiform", cx - rx * 0.42f, cy + ry * 0.04f, landmarkPaint)
+                        c.drawText("İnternal Kapsül", cx - rx * 0.34f, cy + ry * 0.25f, landmarkPaint)
+                        c.drawText("Kalkarin", cx, cy + ry * 0.78f, landmarkPaint)
+                    }
+                    AxialSliceLevel.HIGH_CONVEXITY -> {
+                        c.drawText("Parasantral Lobül", cx, cy + ry * 0.14f, landmarkPaint)
+                        c.drawText("Santral Sulkus", cx - rx * 0.58f, cy + ry * 0.02f, landmarkPaint)
+                    }
+                    AxialSliceLevel.MIDBRAIN -> {
+                        c.drawText("Mezensefalon", cx, cy - ry * 0.24f, landmarkPaint)
+                        c.drawText("Süperior Serebellum", cx, cy + ry * 0.62f, landmarkPaint)
+                    }
+                    AxialSliceLevel.PONS_MEDULLA -> {
+                        c.drawText("Ventral Pons", cx, cy - ry * 0.14f, landmarkPaint)
+                        c.drawText("Serebellum", cx - rx * 0.44f, cy + ry * 0.54f, landmarkPaint)
+                    }
+                }
+            }
+
+            // Radiological Orientation Markers (R / L / A / P) & DWI b1000 Corner Stamp
             val markerPaint = Paint().apply {
                 isAntiAlias = true
-                textSize = (w * 0.048f).coerceIn(18f, 30f)
-                color = android.graphics.Color.argb(215, 148, 163, 184)
+                textSize = (w * 0.040f).coerceIn(18f, 30f)
+                color = android.graphics.Color.argb(210, 148, 163, 184)
                 typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             }
             val canvas = drawContext.canvas.nativeCanvas
@@ -621,18 +800,22 @@ fun AxialNeuroimagingCanvas(
             canvas.drawText("A", cx, markerPaint.textSize + 8f, markerPaint)
             canvas.drawText("P", cx, h - 10f, markerPaint)
             markerPaint.textAlign = Paint.Align.LEFT
-            canvas.drawText("R", 12f, cy + markerPaint.textSize * 0.35f, markerPaint)
+            canvas.drawText("R", 14f, cy + markerPaint.textSize * 0.35f, markerPaint)
             markerPaint.textAlign = Paint.Align.RIGHT
-            canvas.drawText("L", w - 12f, cy + markerPaint.textSize * 0.35f, markerPaint)
+            canvas.drawText("L", w - 14f, cy + markerPaint.textSize * 0.35f, markerPaint)
 
-            // Modality Tag top-left
-            val tagPaint = Paint().apply {
+            val stampPaint = Paint().apply {
                 isAntiAlias = true
-                textSize = (w * 0.042f).coerceIn(16f, 26f)
+                textSize = (w * 0.032f).coerceIn(16f, 26f)
                 color = android.graphics.Color.rgb(56, 189, 248)
                 typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             }
-            canvas.drawText(modality.shortLabel, 12f, tagPaint.textSize + 8f, tagPaint)
+            val stamp = when (displayMode) {
+                DiffusionDisplayMode.COMBINED -> "DWI + ALAN"
+                DiffusionDisplayMode.DWI_ONLY -> "DWI b1000"
+                DiffusionDisplayMode.TERRITORY_ONLY -> "VASKÜLER ALAN"
+            }
+            canvas.drawText(stamp, 14f, stampPaint.textSize + 8f, stampPaint)
         }
     }
 }

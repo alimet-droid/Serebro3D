@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -25,14 +24,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Biotech
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MedicalServices
@@ -41,7 +38,6 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -63,8 +59,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -72,30 +66,29 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.serebrovaskuler.atlas.data.AxialSliceLevel
 import com.serebrovaskuler.atlas.data.BrainMapView
 import com.serebrovaskuler.atlas.data.CirculationGroup
-import com.serebrovaskuler.atlas.data.ImagingModality
 import com.serebrovaskuler.atlas.data.NeurovascularRepository
-import com.serebrovaskuler.atlas.gl.CerebralGLView
-import com.serebrovaskuler.atlas.ui.AxialNeuroimagingCanvas
+import com.serebrovaskuler.atlas.ui.DetailedDiffusionSliceCanvas
+import com.serebrovaskuler.atlas.ui.DiffusionDisplayMode
 import com.serebrovaskuler.atlas.ui.InteractiveBrainMapCanvas
+import com.serebrovaskuler.atlas.ui.Vascular2DView
+import com.serebrovaskuler.atlas.ui.VascularFlow2DCanvas
+import com.serebrovaskuler.atlas.ui.preferredVascular2DViewFor
 
 private val ClinicalDarkColorScheme = darkColorScheme(
     primary = Color(0xFF38BDF8),
@@ -116,17 +109,24 @@ private val ClinicalDarkColorScheme = darkColorScheme(
 class CerebralViewModel : ViewModel() {
     var selectedTab by mutableIntStateOf(0)
     var selectedArteryId by mutableStateOf("mca_m1_l")
+    var vascular2DView by mutableStateOf(Vascular2DView.LATERAL)
     var occludedArteries by mutableStateOf<Set<String>>(emptySet())
     var selectedFindingIds by mutableStateOf<Set<String>>(emptySet())
     var selectedRegionId by mutableStateOf<String?>("broca_l")
     var brainMapView by mutableStateOf(BrainMapView.LATERAL)
-    var cortexOpacity by mutableFloatStateOf(0.32f)
     var flowPlaying by mutableStateOf(true)
-    var imagingModality by mutableStateOf(ImagingModality.DWI)
+    var diffusionMode by mutableStateOf(DiffusionDisplayMode.COMBINED)
     var sliceLevel by mutableStateOf(AxialSliceLevel.BASAL_GANGLIA)
-    var compareQuadView by mutableStateOf(false)
     var syndromeQuery by mutableStateOf("")
     var syndromeFilter by mutableStateOf<CirculationGroup?>(null)
+
+    fun selectArtery(arteryId: String) {
+        selectedArteryId = arteryId
+        vascular2DView = preferredVascular2DViewFor(arteryId)
+        NeurovascularRepository.arteries.find { it.id == arteryId }?.let { art ->
+            sliceLevel = art.sliceLevel
+        }
+    }
 
     fun toggleOcclusion(arteryId: String) {
         occludedArteries = if (arteryId in occludedArteries) {
@@ -134,26 +134,17 @@ class CerebralViewModel : ViewModel() {
         } else {
             occludedArteries + arteryId
         }
-        selectedArteryId = arteryId
-        NeurovascularRepository.arteries.find { it.id == arteryId }?.let { art ->
-            sliceLevel = art.sliceLevel
-        }
+        selectArtery(arteryId)
     }
 
-    fun occludeExclusiveAndFocus3D(arteryId: String) {
+    fun occludeExclusiveAndFocusFlow(arteryId: String) {
         occludedArteries = setOf(arteryId)
-        selectedArteryId = arteryId
-        NeurovascularRepository.arteries.find { it.id == arteryId }?.let { art ->
-            sliceLevel = art.sliceLevel
-        }
+        selectArtery(arteryId)
         selectedTab = 0
     }
 
-    fun inspectArteryInImaging(arteryId: String) {
-        selectedArteryId = arteryId
-        NeurovascularRepository.arteries.find { it.id == arteryId }?.let { art ->
-            sliceLevel = art.sliceLevel
-        }
+    fun inspectArteryInDiffusion(arteryId: String) {
+        selectArtery(arteryId)
         selectedTab = 2
     }
 
@@ -167,8 +158,7 @@ class CerebralViewModel : ViewModel() {
         if (top != null) {
             selectedRegionId = top.region.id
             brainMapView = top.region.mapView
-            selectedArteryId = top.artery.id
-            sliceLevel = top.artery.sliceLevel
+            selectArtery(top.artery.id)
         }
     }
 
@@ -178,8 +168,7 @@ class CerebralViewModel : ViewModel() {
         if (top != null) {
             selectedRegionId = top.region.id
             brainMapView = top.region.mapView
-            selectedArteryId = top.artery.id
-            sliceLevel = top.artery.sliceLevel
+            selectArtery(top.artery.id)
         }
         selectedTab = 1
     }
@@ -188,9 +177,11 @@ class CerebralViewModel : ViewModel() {
         occludedArteries = emptySet()
         selectedFindingIds = emptySet()
         selectedArteryId = "mca_m1_l"
+        vascular2DView = Vascular2DView.LATERAL
         selectedRegionId = "broca_l"
         brainMapView = BrainMapView.LATERAL
         sliceLevel = AxialSliceLevel.BASAL_GANGLIA
+        diffusionMode = DiffusionDisplayMode.COMBINED
         flowPlaying = true
     }
 }
@@ -233,15 +224,15 @@ fun SerebroVaskulerApp(vm: CerebralViewModel = viewModel()) {
                 title = {
                     Column {
                         Text(
-                            text = "SerebroVasküler 3D",
+                            text = "SerebroVasküler Atlas",
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (vm.occludedArteries.isEmpty()) {
-                                "Normal Serebral Perfüzyon · Native OpenGL ES"
+                                "2D Damar Akışı · Difüzyon MR & Harita"
                             } else {
-                                "${vm.occludedArteries.size} Tıkalı Arter · ${allAffectedArteries.size} İskemik Alan"
+                                "${vm.occludedArteries.size} Tıkalı Arter · ${allAffectedArteries.size} Etkilenen Alan"
                             },
                             fontSize = 11.sp,
                             color = if (vm.occludedArteries.isEmpty()) Color(0xFF38BDF8) else Color(0xFFFCA5A5)
@@ -267,9 +258,9 @@ fun SerebroVaskulerApp(vm: CerebralViewModel = viewModel()) {
                 tonalElevation = 0.dp
             ) {
                 val navItems = listOf(
-                    Triple("3D Akış", Icons.Rounded.Hub, vm.occludedArteries.size),
+                    Triple("2D Akış", Icons.Rounded.Hub, vm.occludedArteries.size),
                     Triple("Harita", Icons.Rounded.Map, vm.selectedFindingIds.size),
-                    Triple("MR / BT", Icons.Rounded.MedicalServices, 0),
+                    Triple("Difüzyon MR", Icons.Rounded.MedicalServices, 0),
                     Triple("Sendromlar", Icons.Rounded.MenuBook, 0)
                 )
                 navItems.forEachIndexed { index, (label, icon, badgeCount) ->
@@ -311,9 +302,13 @@ fun SerebroVaskulerApp(vm: CerebralViewModel = viewModel()) {
                 .padding(innerPadding)
         ) {
             when (vm.selectedTab) {
-                0 -> Vascular3DScreen(vm = vm, allAffectedArteries = allAffectedArteries)
+                0 -> Vascular2DScreen(
+                    vm = vm,
+                    downstreamIds = downstreamIds,
+                    allAffectedArteries = allAffectedArteries
+                )
                 1 -> NeurologicalMapScreen(vm = vm, allAffectedArteries = allAffectedArteries)
-                2 -> NeuroimagingScreen(vm = vm, allAffectedArteries = allAffectedArteries)
+                2 -> DiffusionImagingScreen(vm = vm, allAffectedArteries = allAffectedArteries)
                 3 -> SyndromesAtlasScreen(vm = vm)
             }
         }
@@ -321,143 +316,67 @@ fun SerebroVaskulerApp(vm: CerebralViewModel = viewModel()) {
 }
 
 @Composable
-private fun Vascular3DScreen(
+private fun Vascular2DScreen(
     vm: CerebralViewModel,
+    downstreamIds: Set<String>,
     allAffectedArteries: Set<String>
 ) {
     val selectedArtery = remember(vm.selectedArteryId) {
         NeurovascularRepository.arteries.find { it.id == vm.selectedArteryId }
             ?: NeurovascularRepository.arteries.first()
     }
-    var glViewRef by remember { mutableStateOf<CerebralGLView?>(null) }
     val isSelectedOccluded = selectedArtery.id in vm.occludedArteries
     val isSelectedAffected = selectedArtery.id in allAffectedArteries
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(14.dp),
+        contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Live Native OpenGL ES 3D Viewport
+        // 1. Clean 2D View Switcher + Play/Pause
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF0D131F)),
-                border = BorderStroke(1.dp, Color(0xFF1E293B)),
-                shape = RoundedCornerShape(18.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(10.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(270.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                    ) {
-                        AndroidView(
-                            factory = { ctx ->
-                                CerebralGLView(ctx).also { glViewRef = it }
-                            },
-                            update = { view ->
-                                view.updateSceneState(
-                                    selectedArteryId = vm.selectedArteryId,
-                                    occludedIds = vm.occludedArteries,
-                                    cortexOpacity = vm.cortexOpacity,
-                                    flowPlaying = vm.flowPlaying
-                                )
-                            },
-                            modifier = Modifier.fillMaxSize()
+                Vascular2DView.entries.forEach { mode ->
+                    FilterChip(
+                        selected = vm.vascular2DView == mode,
+                        onClick = { vm.vascular2DView = mode },
+                        label = { Text(mode.label, fontSize = 11.sp, maxLines = 1) },
+                        modifier = Modifier.weight(1f),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(0xFF16324F),
+                            selectedLabelColor = Color(0xFF38BDF8),
+                            containerColor = Color(0xFF0D131F),
+                            labelColor = Color(0xFF94A3B8)
                         )
-
-                        // Flow Play/Pause overlay button
-                        IconButton(
-                            onClick = { vm.flowPlaying = !vm.flowPlaying },
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(8.dp)
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xCC0D131F))
-                        ) {
-                            Icon(
-                                imageVector = if (vm.flowPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = "Akış Oynat/Durdur",
-                                tint = Color(0xFF38BDF8)
-                            )
-                        }
-
-                        // Touch hint
-                        Text(
-                            text = "Döndür: Sürükle · Yakınlaştır: İki Parmak",
-                            fontSize = 10.sp,
-                            color = Color(0xFFCBD5E1),
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(8.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xB3090E17))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Camera Presets
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val presets = listOf(
-                            Triple("Sol Lateral", 68f, 12f),
-                            Triple("Anterior", 0f, 8f),
-                            Triple("Willis Tabanı", 18f, -62f),
-                            Triple("Beyin Sapı", 160f, -14f)
-                        )
-                        presets.forEach { (label, yaw, pitch) ->
-                            FilterChip(
-                                selected = false,
-                                onClick = { glViewRef?.setCameraPreset(yaw, pitch, 5.1f) },
-                                label = { Text(label, fontSize = 12.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = Color(0xFF151F31),
-                                    labelColor = Color(0xFFE2E8F0)
-                                )
-                            )
-                        }
-                    }
-
-                    // Cortex Opacity Slider
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Visibility,
-                            contentDescription = null,
-                            tint = Color(0xFF94A3B8),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Korteks Şeffaflığı", fontSize = 11.sp, color = Color(0xFF94A3B8))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Slider(
-                            value = vm.cortexOpacity,
-                            onValueChange = { vm.cortexOpacity = it },
-                            valueRange = 0.08f..0.85f,
-                            modifier = Modifier.weight(1f),
-                            colors = SliderDefaults.colors(
-                                thumbColor = Color(0xFF38BDF8),
-                                activeTrackColor = Color(0xFF38BDF8)
-                            )
-                        )
-                    }
+                    )
+                }
+                IconButton(onClick = { vm.flowPlaying = !vm.flowPlaying }) {
+                    Icon(
+                        imageVector = if (vm.flowPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = "Akış Oynat/Durdur",
+                        tint = Color(0xFF38BDF8)
+                    )
                 }
             }
         }
 
-        // 2. Selected Artery Hemodynamic & Occlusion Card
+        // 2. Pure 2D Animated Cerebral Blood Flow Canvas
+        item {
+            VascularFlow2DCanvas(
+                view = vm.vascular2DView,
+                selectedArteryId = vm.selectedArteryId,
+                occludedIds = vm.occludedArteries,
+                downstreamIds = downstreamIds,
+                flowPlaying = vm.flowPlaying,
+                onSelectArtery = { id -> vm.selectedArteryId = id }
+            )
+        }
+
+        // 3. Selected Artery Card + Quick Jump to Large Diffusion MRI
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF0D131F)),
@@ -484,7 +403,7 @@ private fun Vascular3DScreen(
                                 color = Color(0xFFF8FAFC)
                             )
                             Text(
-                                text = "${selectedArtery.latinName} · ${selectedArtery.circulation.label}",
+                                text = selectedArtery.circulation.label,
                                 fontSize = 11.sp,
                                 color = Color(0xFF94A3B8)
                             )
@@ -494,11 +413,11 @@ private fun Vascular3DScreen(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
-                                text = if (isSelectedAffected) "0 mL/dk" else "${selectedArtery.normalFlowMlMin} mL/dk",
+                                text = if (isSelectedAffected) "Tıkalı (0 mL/dk)" else "${selectedArtery.normalFlowMlMin} mL/dk",
                                 color = if (isSelectedAffected) Color(0xFFFCA5A5) else Color(0xFF7DD3FC),
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                             )
                         }
                     }
@@ -520,77 +439,37 @@ private fun Vascular3DScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (isSelectedOccluded) "Akışı Aç (Reperfüzyon)" else "Tıkanıklık Simüle Et",
+                                text = if (isSelectedOccluded) "Akışı Aç" else "Tıka (İskemi)",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                         OutlinedButton(
-                            onClick = { vm.inspectArteryInImaging(selectedArtery.id) },
+                            onClick = { vm.inspectArteryInDiffusion(selectedArtery.id) },
                             shape = RoundedCornerShape(12.dp),
                             border = BorderStroke(1.dp, Color(0xFF38BDF8))
                         ) {
-                            Text("MR / BT", fontSize = 12.sp, color = Color(0xFF38BDF8))
+                            Text("Difüzyon MR", fontSize = 12.sp, color = Color(0xFF38BDF8))
                         }
                     }
 
                     Text(
-                        text = "Beslediği Yapılar: ${selectedArtery.suppliedStructures.joinToString(" • ")}",
+                        text = "Etkilenen Alan: ${selectedArtery.suppliedStructures.joinToString(" • ")}",
                         fontSize = 12.sp,
                         color = Color(0xFFCBD5E1)
                     )
-                    Text(
-                        text = selectedArtery.collateralNote,
-                        fontSize = 11.sp,
-                        color = Color(0xFF94A3B8)
-                    )
-
-                    // Mini axial DWI preview correlated with selected artery
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF090E17))
-                            .clickable { vm.inspectArteryInImaging(selectedArtery.id) }
-                            .padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        AxialNeuroimagingCanvas(
-                            modality = ImagingModality.DWI,
-                            sliceLevel = selectedArtery.sliceLevel,
-                            highlightedArteries = listOf(selectedArtery),
-                            occludedIds = allAffectedArteries,
-                            modifier = Modifier.size(72.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Eşleşen MR-DWI (${selectedArtery.sliceLevel.shortName})",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFF38BDF8)
-                            )
-                            Text(
-                                text = selectedArtery.dwiSign,
-                                fontSize = 11.sp,
-                                color = Color(0xFFCBD5E1),
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
                 }
             }
         }
 
-        // 3. All Cerebral Arteries Quick Selector List
+        // 4. Artery List
         item {
             Text(
-                text = "Serebral Arterler (${NeurovascularRepository.arteries.size})",
+                text = "Arter Seç ve Tıka (${NeurovascularRepository.arteries.size})",
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFFCBD5E1),
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
 
@@ -600,10 +479,7 @@ private fun Vascular3DScreen(
             val selected = artery.id == vm.selectedArteryId
 
             Card(
-                onClick = {
-                    vm.selectedArteryId = artery.id
-                    vm.sliceLevel = artery.sliceLevel
-                },
+                onClick = { vm.selectArtery(artery.id) },
                 colors = CardDefaults.cardColors(
                     containerColor = if (selected) Color(0xFF152238) else Color(0xFF0D131F)
                 ),
@@ -635,7 +511,7 @@ private fun Vascular3DScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (direct) "Tıkalı (Primer Pıhtı)" else if (affected) "Distal Hipoperfüzyon" else "${artery.circulation.label} · ${artery.normalFlowMlMin} mL/dk",
+                            text = if (direct) "Tıkalı (Primer Pıhtı)" else if (affected) "Distal Akım Kesildi" else artery.circulation.label,
                             fontSize = 11.sp,
                             color = when {
                                 direct -> Color(0xFFFCA5A5)
@@ -685,7 +561,6 @@ private fun NeurologicalMapScreen(
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. View Switcher + Interactive Clickable Brain Map
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -718,12 +593,11 @@ private fun NeurologicalMapScreen(
                 occludedArteryIds = allAffectedArteries,
                 onSelectRegion = { region ->
                     vm.selectedRegionId = region.id
-                    vm.selectedArteryId = region.primaryArteryId
+                    vm.selectArtery(region.primaryArteryId)
                 }
             )
         }
 
-        // 2. Collected Findings Localization Diagnosis Card (Affected Brain Region + Responsible Artery)
         item {
             if (topResult != null) {
                 Card(
@@ -749,7 +623,7 @@ private fun NeurologicalMapScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Lokalizasyon Sonucu (${topResult.matchedCount}/${topResult.totalSelected} Bulgu)",
+                                    text = "Lokalizasyon (${topResult.matchedCount}/${topResult.totalSelected} Bulgu)",
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFFFCD34D)
@@ -770,7 +644,7 @@ private fun NeurologicalMapScreen(
                         }
 
                         Text(
-                            text = "Etkilenen Beyin Bölgesi: ${topResult.region.name}",
+                            text = "Etkilenen Bölge: ${topResult.region.name}",
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFF8FAFC)
@@ -781,17 +655,10 @@ private fun NeurologicalMapScreen(
                             fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF38BDF8)
                         )
-                        topResult.syndrome?.let { syn ->
-                            Text(
-                                text = "Olası Sendrom: ${syn.name}",
-                                fontSize = 12.sp,
-                                color = Color(0xFFCBD5E1)
-                            )
-                        }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { vm.occludeExclusiveAndFocus3D(topResult.artery.id) },
+                                onClick = { vm.occludeExclusiveAndFocusFlow(topResult.artery.id) },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Color(0xFFEF4444),
@@ -799,14 +666,15 @@ private fun NeurologicalMapScreen(
                                 ),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text("Sorumlu Arteri 3D'de Tıka", fontSize = 12.sp)
+                                Text("2D Akışta Tıka", fontSize = 12.sp)
                             }
                             OutlinedButton(
-                                onClick = { vm.inspectArteryInImaging(topResult.artery.id) },
+                                onClick = { vm.inspectArteryInDiffusion(topResult.artery.id) },
+                                modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(10.dp),
                                 border = BorderStroke(1.dp, Color(0xFF38BDF8))
                             ) {
-                                Text("MR / BT", fontSize = 12.sp, color = Color(0xFF38BDF8))
+                                Text("Difüzyon MR", fontSize = 12.sp, color = Color(0xFF38BDF8))
                             }
                         }
                     }
@@ -837,22 +705,32 @@ private fun NeurologicalMapScreen(
                             fontSize = 12.sp,
                             color = Color(0xFFCBD5E1)
                         )
-                        Button(
-                            onClick = { vm.occludeExclusiveAndFocus3D(selectedRegion.primaryArteryId) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFEF4444),
-                                contentColor = Color.White
-                            ),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("Bu Bölgenin Arterini 3D'de Tıka", fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { vm.occludeExclusiveAndFocusFlow(selectedRegion.primaryArteryId) },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFFEF4444),
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Arteri Akışta Tıka", fontSize = 12.sp)
+                            }
+                            OutlinedButton(
+                                onClick = { vm.inspectArteryInDiffusion(selectedRegion.primaryArteryId) },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, Color(0xFF38BDF8))
+                            ) {
+                                Text("Difüzyon MR", fontSize = 12.sp, color = Color(0xFF38BDF8))
+                            }
                         }
                     }
                 }
             }
         }
 
-        // 3. Findings Collector (Tap to collect neurological findings)
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF0D131F)),
@@ -884,7 +762,6 @@ private fun NeurologicalMapScreen(
                         }
                     }
 
-                    // Quick Case Presets
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -938,7 +815,7 @@ private fun NeurologicalMapScreen(
 }
 
 @Composable
-private fun NeuroimagingScreen(
+private fun DiffusionImagingScreen(
     vm: CerebralViewModel,
     allAffectedArteries: Set<String>
 ) {
@@ -953,10 +830,9 @@ private fun NeuroimagingScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(14.dp),
+        contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // 1. Axial Slice Level Switcher
         item {
             Row(
                 modifier = Modifier
@@ -980,21 +856,16 @@ private fun NeuroimagingScreen(
             }
         }
 
-        // 2. Modality Switcher + 2x2 Comparison Toggle
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                ImagingModality.entries.forEach { mod ->
+                DiffusionDisplayMode.entries.forEach { mode ->
                     FilterChip(
-                        selected = !vm.compareQuadView && vm.imagingModality == mod,
-                        onClick = {
-                            vm.compareQuadView = false
-                            vm.imagingModality = mod
-                        },
-                        label = { Text(mod.shortLabel, fontSize = 12.sp) },
+                        selected = vm.diffusionMode == mode,
+                        onClick = { vm.diffusionMode = mode },
+                        label = { Text(mode.label, fontSize = 11.sp, maxLines = 1) },
                         modifier = Modifier.weight(1f),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = Color(0xFF1E3A5F),
@@ -1004,70 +875,20 @@ private fun NeuroimagingScreen(
                         )
                     )
                 }
-                IconButton(
-                    onClick = { vm.compareQuadView = !vm.compareQuadView },
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (vm.compareQuadView) Color(0xFF1E3A5F) else Color(0xFF0D131F))
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.GridView,
-                        contentDescription = "2x2 Karşılaştır",
-                        tint = if (vm.compareQuadView) Color(0xFF38BDF8) else Color(0xFF94A3B8)
-                    )
-                }
             }
         }
 
-        // 3. Axial Slice Viewer (Single or 2x2 Quad Comparison)
         item {
-            if (vm.compareQuadView) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AxialNeuroimagingCanvas(
-                            modality = ImagingModality.CT,
-                            sliceLevel = vm.sliceLevel,
-                            highlightedArteries = highlightedList,
-                            occludedIds = allAffectedArteries,
-                            modifier = Modifier.weight(1f)
-                        )
-                        AxialNeuroimagingCanvas(
-                            modality = ImagingModality.DWI,
-                            sliceLevel = vm.sliceLevel,
-                            highlightedArteries = highlightedList,
-                            occludedIds = allAffectedArteries,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AxialNeuroimagingCanvas(
-                            modality = ImagingModality.ADC,
-                            sliceLevel = vm.sliceLevel,
-                            highlightedArteries = highlightedList,
-                            occludedIds = allAffectedArteries,
-                            modifier = Modifier.weight(1f)
-                        )
-                        AxialNeuroimagingCanvas(
-                            modality = ImagingModality.FLAIR,
-                            sliceLevel = vm.sliceLevel,
-                            highlightedArteries = highlightedList,
-                            occludedIds = allAffectedArteries,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            } else {
-                AxialNeuroimagingCanvas(
-                    modality = vm.imagingModality,
-                    sliceLevel = vm.sliceLevel,
-                    highlightedArteries = highlightedList,
-                    occludedIds = allAffectedArteries,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            DetailedDiffusionSliceCanvas(
+                sliceLevel = vm.sliceLevel,
+                displayMode = vm.diffusionMode,
+                highlightedArteries = highlightedList,
+                occludedIds = allAffectedArteries,
+                showAnatomicalLabels = true,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
-        // 4. Radiological Report Card for Active Artery
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF0D131F)),
@@ -1076,7 +897,7 @@ private fun NeuroimagingScreen(
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -1087,8 +908,8 @@ private fun NeuroimagingScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Radyolojik Korelasyon — ${activeArtery.name}",
-                            fontSize = 14.sp,
+                            text = activeArtery.name,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFF8FAFC)
                         )
@@ -1099,10 +920,34 @@ private fun NeuroimagingScreen(
                         color = Color(0xFF94A3B8)
                     )
                     HorizontalDivider(color = Color(0xFF1E293B))
-                    RadiologySignRow("BT (Kontrastsız)", activeArtery.ctSign)
-                    RadiologySignRow("MR — DWI (b1000)", activeArtery.dwiSign)
-                    RadiologySignRow("MR — ADC Haritası", activeArtery.adcSign)
-                    RadiologySignRow("MR — T2 / FLAIR", activeArtery.flairSign)
+
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = "ETKİLENEN BEYİN ALANI",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFF87171)
+                        )
+                        Text(
+                            text = activeArtery.suppliedStructures.joinToString(" • "),
+                            fontSize = 13.sp,
+                            color = Color(0xFFE2E8F0)
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            text = "DİFÜZYON MR (DWI b1000)",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF38BDF8)
+                        )
+                        Text(
+                            text = activeArtery.dwiSign,
+                            fontSize = 13.sp,
+                            color = Color(0xFFF8FAFC)
+                        )
+                    }
 
                     Button(
                         onClick = { vm.toggleOcclusion(activeArtery.id) },
@@ -1117,7 +962,7 @@ private fun NeuroimagingScreen(
                             text = if (activeArtery.id in vm.occludedArteries) {
                                 "Tıkanıklığı Kaldır (${activeArtery.code})"
                             } else {
-                                "Bu Sulama Alanında Akut İnfarkt Simüle Et"
+                                "Bu Alanda Akut Difüzyon Kısıtlanması Simüle Et"
                             },
                             fontSize = 12.sp
                         )
@@ -1126,10 +971,9 @@ private fun NeuroimagingScreen(
             }
         }
 
-        // 5. Artery Territory Chips to jump slice directly
         item {
             Text(
-                text = "Arter Sulama Alanına Git",
+                text = "Arter Sulama Alanı Seç",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF94A3B8)
@@ -1144,10 +988,7 @@ private fun NeuroimagingScreen(
                 NeurovascularRepository.arteries.forEach { art ->
                     FilterChip(
                         selected = vm.selectedArteryId == art.id,
-                        onClick = {
-                            vm.selectedArteryId = art.id
-                            vm.sliceLevel = art.sliceLevel
-                        },
+                        onClick = { vm.selectArtery(art.id) },
                         label = { Text(art.code, fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = Color(0xFF1E3A5F),
@@ -1159,14 +1000,6 @@ private fun NeuroimagingScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun RadiologySignRow(label: String, text: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(text = label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF38BDF8))
-        Text(text = text, fontSize = 12.sp, color = Color(0xFFE2E8F0))
     }
 }
 
@@ -1295,7 +1128,7 @@ private fun SyndromesAtlasScreen(vm: CerebralViewModel) {
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
-                            onClick = { vm.occludeExclusiveAndFocus3D(syn.arteryId) },
+                            onClick = { vm.occludeExclusiveAndFocusFlow(syn.arteryId) },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFFEF4444),
@@ -1303,7 +1136,7 @@ private fun SyndromesAtlasScreen(vm: CerebralViewModel) {
                             ),
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("3D'de Tıka", fontSize = 12.sp)
+                            Text("2D Akışta Tıka", fontSize = 12.sp)
                         }
                         OutlinedButton(
                             onClick = { vm.loadCaseFindings(syn.findingIds) },

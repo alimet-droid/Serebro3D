@@ -56,7 +56,7 @@ export const VascularSyndromesAtlas: React.FC<VascularSyndromesAtlasProps> = ({
             </h1>
             <p className="text-sm text-slate-400 leading-relaxed">
               Her sendromu sorumlu arter, etkilenen anatomik yapılar ve kardinal nörolojik bulgularla
-              karşılaştırın; tek tıkla 3D kan akışı modelinde tıkanıklık simülasyonu başlatın veya
+              karşılaştırın; tek tıkla 2D kan akışı modelinde tıkanıklık simülasyonu başlatın veya
               bulguları beyin haritasında lokalize edin.
             </p>
           </div>
@@ -180,7 +180,7 @@ export const VascularSyndromesAtlas: React.FC<VascularSyndromesAtlasProps> = ({
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Activity className="w-3.5 h-3.5" />
-                    <span>3D Modelde Tıka ve Simüle Et</span>
+                    <span>2D Akışta Tıka ve Simüle Et</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
 
