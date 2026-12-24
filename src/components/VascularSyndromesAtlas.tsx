@@ -7,39 +7,69 @@ import {
 } from '../data/neurovascularData';
 
 interface VascularSyndromesAtlasProps {
-  onSimulateSyndromeIn3D: (arteryId: ArteryId) => void;
+  onSimulateSyndromeIn3D: (arteryId: ArteryId, syndromeId?: string) => void;
   onShowSyndromeOnMap: (findingIds: string[], regionId: string | null) => void;
 }
 
-type SyndromeFilter = 'all' | CirculationGroup;
+type SyndromeFilter = 'all' | 'lacunar' | 'brainstem' | CirculationGroup;
+type BrainstemSubFilter = 'all' | 'Mezensefalon' | 'Pons' | 'Medulla' | 'Serebellum';
 
 export const VascularSyndromesAtlas: React.FC<VascularSyndromesAtlasProps> = ({
   onSimulateSyndromeIn3D,
   onShowSyndromeOnMap,
 }) => {
   const [filter, setFilter] = useState<SyndromeFilter>('all');
+  const [brainstemLevel, setBrainstemLevel] = useState<BrainstemSubFilter>('all');
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return VASCULAR_SYNDROMES.filter((s) => {
-      if (filter !== 'all' && s.circulation !== filter) return false;
+      if (filter === 'lacunar') {
+        if (!s.isLacunar) return false;
+      } else if (filter === 'brainstem') {
+        if (!s.brainstemLevel) return false;
+        if (brainstemLevel !== 'all' && s.brainstemLevel !== brainstemLevel) return false;
+      } else if (filter !== 'all' && s.circulation !== filter) {
+        return false;
+      }
       if (!q) return true;
       return (
         s.name.toLowerCase().includes(q) ||
         (s.eponym && s.eponym.toLowerCase().includes(q)) ||
+        (s.brainstemLevel && s.brainstemLevel.toLowerCase().includes(q)) ||
         s.arteryName.toLowerCase().includes(q) ||
         s.cardinalFindings.some((f) => f.toLowerCase().includes(q)) ||
         s.affectedStructures.some((a) => a.toLowerCase().includes(q))
       );
     });
-  }, [filter, query]);
+  }, [filter, brainstemLevel, query]);
+
+  const brainstemCount = useMemo(
+    () => VASCULAR_SYNDROMES.filter((s) => Boolean(s.brainstemLevel)).length,
+    [],
+  );
+
+  const lacunarCount = useMemo(
+    () => VASCULAR_SYNDROMES.filter((s) => Boolean(s.isLacunar)).length,
+    [],
+  );
 
   const filterOptions: { id: SyndromeFilter; label: string }[] = [
-    { id: 'all', label: 'Tüm Sendromlar' },
+    { id: 'all', label: `Tümü (${VASCULAR_SYNDROMES.length})` },
+    { id: 'lacunar', label: `Laküner (${lacunarCount})` },
+    { id: 'brainstem', label: `Beyin Sapı (${brainstemCount})` },
     { id: 'anterior', label: 'Ön Dolaşım (Karotid)' },
-    { id: 'posterior', label: 'Arka Dolaşım (Vertebrobaziler)' },
-    { id: 'perforating', label: 'Derin Perforan (Laküner)' },
+    { id: 'posterior', label: 'Arka Dolaşım' },
+    { id: 'perforating', label: 'Derin Perforan' },
+  ];
+
+  const brainstemSubOptions: { id: BrainstemSubFilter; label: string }[] = [
+    { id: 'all', label: 'Tüm Seviyeler' },
+    { id: 'Mezensefalon', label: 'Mezensefalon' },
+    { id: 'Pons', label: 'Pons' },
+    { id: 'Medulla', label: 'Medulla (Bulbus)' },
+    { id: 'Serebellum', label: 'Serebellum' },
   ];
 
   return (
@@ -56,7 +86,7 @@ export const VascularSyndromesAtlas: React.FC<VascularSyndromesAtlasProps> = ({
             </h1>
             <p className="text-sm text-slate-400 leading-relaxed">
               Her sendromu sorumlu arter, etkilenen anatomik yapılar ve kardinal nörolojik bulgularla
-              karşılaştırın; tek tıkla 2D kan akışı modelinde tıkanıklık simülasyonu başlatın veya
+              karşılaştırın; tek tıkla 3D kan akışı modelinde tıkanıklık simülasyonu başlatın veya
               bulguları beyin haritasında lokalize edin.
             </p>
           </div>
@@ -79,7 +109,10 @@ export const VascularSyndromesAtlas: React.FC<VascularSyndromesAtlasProps> = ({
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => setFilter(opt.id)}
+                  onClick={() => {
+                    setFilter(opt.id);
+                    if (opt.id !== 'brainstem') setBrainstemLevel('all');
+                  }}
                   className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     filter === opt.id
                       ? 'bg-cyan-500/20 text-cyan-200'
@@ -92,6 +125,27 @@ export const VascularSyndromesAtlas: React.FC<VascularSyndromesAtlasProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Brainstem Anatomical Level Sub-Filter */}
+        {filter === 'brainstem' && (
+          <div className="flex flex-wrap items-center gap-2 -mt-3">
+            <span className="text-xs font-medium text-slate-400 mr-1">Beyin Sapı Seviyesi:</span>
+            {brainstemSubOptions.map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setBrainstemLevel(sub.id)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
+                  brainstemLevel === sub.id
+                    ? 'bg-rose-500/20 border-rose-400/50 text-rose-100'
+                    : 'bg-[#0d131f] border-slate-800 text-slate-300 hover:border-slate-700'
+                }`}
+              >
+                {sub.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Syndrome Grid */}
         {filtered.length === 0 ? (
@@ -111,7 +165,13 @@ export const VascularSyndromesAtlas: React.FC<VascularSyndromesAtlasProps> = ({
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                       <span className="text-cyan-300 font-medium">{syndrome.arteryName}</span>
                       <span aria-hidden="true">·</span>
-                      <span>{syndrome.circulationLabel}</span>
+                      <span>
+                        {syndrome.isLacunar
+                          ? 'Laküner Sendrom'
+                          : syndrome.brainstemLevel
+                            ? `Beyin Sapı (${syndrome.brainstemLevel})`
+                            : syndrome.circulationLabel}
+                      </span>
                       <span aria-hidden="true">·</span>
                       <span
                         className={
@@ -176,11 +236,11 @@ export const VascularSyndromesAtlas: React.FC<VascularSyndromesAtlasProps> = ({
                 <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-slate-800/80">
                   <button
                     type="button"
-                    onClick={() => onSimulateSyndromeIn3D(syndrome.arteryId)}
+                    onClick={() => onSimulateSyndromeIn3D(syndrome.arteryId, syndrome.id)}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Activity className="w-3.5 h-3.5" />
-                    <span>2D Akışta Tıka ve Simüle Et</span>
+                    <span>3D Modelde Tıka ve Simüle Et</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
 

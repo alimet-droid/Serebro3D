@@ -18,7 +18,11 @@ type MapView = 'lateral' | 'medial' | 'brainstem';
 const VIEW_TABS: { id: MapView; label: string; subtitle: string }[] = [
   { id: 'lateral', label: 'Lateral Korteks', subtitle: 'MCA Alanı · Konuşma ve Yüz/Kol Motor-Duyu' },
   { id: 'medial', label: 'Medial & Derin', subtitle: 'ACA / PCA / Lentikülostriat · Bacak, Görme, Kapsül' },
-  { id: 'brainstem', label: 'Beyin Sapı & Serebellum', subtitle: 'Vertebrobaziler · PICA, AICA, SCA, Weber' },
+  {
+    id: 'brainstem',
+    label: 'Beyin Sapı & Serebellum',
+    subtitle: 'Mezensefalon (Weber/Benedikt/Parinaud) · Pons (Locked-in/Millard-Gubler/Foville/AICA) · Medulla (Dejerine/Wallenberg)',
+  },
 ];
 
 export const InteractiveBrainMap2D: React.FC<InteractiveBrainMap2DProps> = ({
@@ -224,42 +228,72 @@ export const InteractiveBrainMap2D: React.FC<InteractiveBrainMap2DProps> = ({
 
           {activeView === 'brainstem' && (
             <g>
-              {/* Brainstem & Cerebellum Silhouette */}
-              <path
-                d="M 146 54 C 186 44, 238 44, 276 54 C 290 88, 286 112, 294 132 C 306 164, 298 198, 272 212 C 266 248, 256 292, 234 314 L 186 314 C 166 292, 156 248, 152 212 C 126 196, 118 162, 130 130 C 138 110, 136 86, 146 54 Z"
+              {/* Structured Brainstem Cross-Level Anatomy Frame */}
+              <rect
+                x="108"
+                y="34"
+                width="304"
+                height="72"
+                rx="16"
                 fill="url(#brainBaseGrad)"
                 stroke="#334155"
-                strokeWidth="2"
+                strokeWidth="1.6"
               />
-              {/* Vertebrobasilar arterial overlay */}
-              <path
-                d="M 176 310 L 210 212 M 244 310 L 210 212 M 210 212 L 210 64 M 210 64 L 154 44 M 210 64 L 266 44 M 210 156 L 316 164 M 228 262 L 322 238"
-                fill="none"
-                stroke={
-                  responsibleArteryId &&
-                  ['basilar', 'pica_l', 'aica_l', 'sca_l', 'va_l'].includes(responsibleArteryId)
-                    ? '#ef4444'
-                    : '#7f1d1d'
-                }
-                strokeWidth={
-                  responsibleArteryId &&
-                  ['basilar', 'pica_l', 'aica_l', 'sca_l', 'va_l'].includes(responsibleArteryId)
-                    ? '3'
-                    : '1.6'
-                }
-                strokeLinecap="round"
+              <rect
+                x="94"
+                y="110"
+                width="340"
+                height="92"
+                rx="18"
+                fill="url(#brainBaseGrad)"
+                stroke="#334155"
+                strokeWidth="1.6"
               />
-              <text x="64" y="88" fill="#64748b" fontSize="10" fontFamily="IBM Plex Mono">
+              <rect
+                x="126"
+                y="206"
+                width="274"
+                height="90"
+                rx="16"
+                fill="url(#brainBaseGrad)"
+                stroke="#334155"
+                strokeWidth="1.6"
+              />
+
+              {/* Column Orientation Guide Headers */}
+              <text x="160" y="25" textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="IBM Plex Mono">
+                VENTRAL / MEDİAL
+              </text>
+              <text x="260" y="25" textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="IBM Plex Mono">
+                PARAMADYAN / TEGMENTUM
+              </text>
+              <text x="366" y="25" textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="IBM Plex Mono">
+                DORSAL / LATERAL
+              </text>
+              <text x="472" y="108" textAnchor="middle" fill="#64748b" fontSize="9" fontFamily="IBM Plex Mono">
+                SEREBELLUM
+              </text>
+
+              {/* Level Labels on Left */}
+              <text x="14" y="68" fill="#94a3b8" fontSize="9.5" fontWeight="600" fontFamily="IBM Plex Mono">
                 MEZENSEFALON
               </text>
-              <text x="72" y="168" fill="#64748b" fontSize="10" fontFamily="IBM Plex Mono">
+              <text x="14" y="81" fill="#64748b" fontSize="8.5" fontFamily="IBM Plex Mono">
+                (3. KS · PCA P1)
+              </text>
+
+              <text x="14" y="152" fill="#94a3b8" fontSize="9.5" fontWeight="600" fontFamily="IBM Plex Mono">
                 PONS
               </text>
-              <text x="68" y="252" fill="#64748b" fontSize="10" fontFamily="IBM Plex Mono">
+              <text x="14" y="165" fill="#64748b" fontSize="8.5" fontFamily="IBM Plex Mono">
+                (6–8. KS · Baziler)
+              </text>
+
+              <text x="14" y="248" fill="#94a3b8" fontSize="9.5" fontWeight="600" fontFamily="IBM Plex Mono">
                 MEDULLA
               </text>
-              <text x="358" y="102" fill="#64748b" fontSize="10" fontFamily="IBM Plex Mono">
-                SEREBELLUM
+              <text x="14" y="261" fill="#64748b" fontSize="8.5" fontFamily="IBM Plex Mono">
+                (9–12. KS · VA/PICA)
               </text>
             </g>
           )}
@@ -323,7 +357,7 @@ export const InteractiveBrainMap2D: React.FC<InteractiveBrainMap2DProps> = ({
                   y={region.svgLabelPos[1] + 4}
                   textAnchor="middle"
                   fill={isSelected || isTopMatch || isHovered ? '#ffffff' : '#cbd5e1'}
-                  fontSize="10.5"
+                  fontSize={activeView === 'brainstem' ? '9.5' : '10.5'}
                   fontWeight={isSelected || isTopMatch ? '700' : '500'}
                   style={{ pointerEvents: 'none' }}
                 >

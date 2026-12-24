@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
 export type SheetSnap = 'collapsed' | 'half' | 'expanded';
@@ -7,6 +7,7 @@ interface AndroidBottomSheetProps {
   peekTitle: string;
   peekSubtitle: string;
   badgeText?: string;
+  autoExpandTrigger?: number;
   children: React.ReactNode;
 }
 
@@ -14,10 +15,17 @@ export const AndroidBottomSheet: React.FC<AndroidBottomSheetProps> = ({
   peekTitle,
   peekSubtitle,
   badgeText,
+  autoExpandTrigger = 0,
   children,
 }) => {
   const [snap, setSnap] = useState<SheetSnap>('half');
   const touchStartY = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (autoExpandTrigger > 0) {
+      setSnap((prev) => (prev === 'collapsed' ? 'half' : prev));
+    }
+  }, [autoExpandTrigger]);
 
   const cycleSnap = () => {
     setSnap((prev) => {
@@ -55,7 +63,7 @@ export const AndroidBottomSheet: React.FC<AndroidBottomSheetProps> = ({
   return (
     <>
       {/* Desktop Material 3 Docked Side Sheet */}
-      <div className="hidden lg:block lg:w-[400px] xl:w-[420px] shrink-0 h-full overflow-hidden">
+      <div className="hidden lg:block lg:w-[420px] xl:w-[460px] shrink-0 h-full overflow-hidden">
         {children}
       </div>
 

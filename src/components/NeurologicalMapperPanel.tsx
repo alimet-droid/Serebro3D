@@ -26,7 +26,7 @@ interface NeurologicalMapperPanelProps {
   onSetFindings: (findingIds: string[]) => void;
   onClearFindings: () => void;
   onSelectRegion: (regionId: string) => void;
-  onSimulateArteryOcclusion: (arteryId: ArteryId) => void;
+  onSimulateArteryOcclusion: (arteryId: ArteryId, syndromeId?: string) => void;
   onOpenFullImaging: () => void;
 }
 
@@ -42,20 +42,28 @@ const CATEGORIES: ('Tümü' | FindingCategory)[] = [
 
 const CLINICAL_PRESETS: { label: string; findingIds: string[] }[] = [
   {
-    label: 'Broca + Yüz-Kol Hemiparezisi',
+    label: 'Broca + Yüz-Kol (Sol MCA)',
     findingIds: ['broca_aphasia', 'contra_face_arm_weakness', 'gaze_deviation'],
   },
   {
-    label: 'Wallenberg Triadı (PICA)',
+    label: 'Wallenberg (Lat. Medulla)',
     findingIds: ['dysarthria_dysphagia', 'ipsi_horner', 'crossed_pain_temp'],
   },
   {
-    label: 'Bacak Güçsüzlüğü + Abuli',
-    findingIds: ['contra_leg_weakness', 'abulia_personality', 'urinary_incontinence'],
+    label: 'Dejerine (Medial Medulla)',
+    findingIds: ['ipsi_cn12_tongue', 'contra_body_hemiparesis_face_spared', 'contra_vib_prop_loss'],
   },
   {
-    label: '3. KS Felci + Hemiparezi',
-    findingIds: ['cn3_palsy_diplopia', 'contra_face_arm_weakness'],
+    label: 'Millard-Gubler (Kaudal Pons)',
+    findingIds: ['ipsi_cn6_abducens', 'ipsi_facial_palsy_only', 'contra_face_arm_weakness'],
+  },
+  {
+    label: 'Foville (Pons Yatay Bakış)',
+    findingIds: ['ipsi_horizontal_gaze_palsy', 'ipsi_facial_palsy_only', 'contra_face_arm_weakness'],
+  },
+  {
+    label: 'Benedikt (Mezensefalon)',
+    findingIds: ['cn3_palsy_diplopia', 'contra_rubral_tremor_ataxia', 'contra_vib_prop_loss'],
   },
 ];
 
@@ -183,12 +191,7 @@ export const NeurologicalMapperPanel: React.FC<NeurologicalMapperPanelProps> = (
 
               <div className="pt-3 border-t border-slate-800/90 space-y-1">
                 <p className="text-xs text-slate-400">Sorumlu Arter</p>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-cyan-200">{topMatch.artery.name}</p>
-                  <span className="font-mono tabular-nums text-xs text-slate-400 shrink-0">
-                    {topMatch.artery.normalFlowMlMin} mL/dk
-                  </span>
-                </div>
+                <p className="text-sm font-semibold text-cyan-200">{topMatch.artery.name}</p>
                 <p className="text-xs text-slate-400">
                   {topMatch.artery.latinName} · {topMatch.artery.circulationLabel}
                 </p>
@@ -207,11 +210,13 @@ export const NeurologicalMapperPanel: React.FC<NeurologicalMapperPanelProps> = (
               <div className="pt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => onSimulateArteryOcclusion(topMatch.artery.id)}
+                  onClick={() =>
+                    onSimulateArteryOcclusion(topMatch.artery.id, topMatch.syndrome?.id)
+                  }
                   className="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-md bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Activity className="w-3.5 h-3.5" />
-                  <span>Sorumlu Arteri 2D Akışta Tıka ve Simüle Et</span>
+                  <span>Sorumlu Arteri 3D&apos;de Tıka ve Simüle Et</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
