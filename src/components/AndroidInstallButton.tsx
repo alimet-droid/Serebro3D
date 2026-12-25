@@ -2,11 +2,19 @@ import React, { useState } from 'react';
 import { Download, Smartphone, WifiOff, X } from 'lucide-react';
 import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 
+function isBundledAndroidApk(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.hostname === 'appassets.androidplatform.net' ||
+    navigator.userAgent.includes('SerebroVaskuler3D-APK')
+  );
+}
+
 export const AndroidInstallButton: React.FC = () => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
 
-  if (isInstalled) return null;
+  if (isInstalled || isBundledAndroidApk()) return null;
 
   const handleClick = async () => {
     if (isInstallable) {
@@ -113,7 +121,7 @@ export const AndroidInstallButton: React.FC = () => {
 
 export const OfflineIndicator: React.FC = () => {
   const isOnline = useOnlineStatus();
-  if (isOnline) return null;
+  if (isOnline || isBundledAndroidApk()) return null;
 
   return (
     <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 rounded-full bg-amber-500 px-4 py-1.5 text-xs font-semibold text-[#090e17] shadow-lg">
