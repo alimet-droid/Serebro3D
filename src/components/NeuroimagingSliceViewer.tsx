@@ -634,6 +634,7 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
   const [enlargedModalOpen, setEnlargedModalOpen] = useState<boolean>(false);
   const sideScrollRef = useRef<HTMLDivElement | null>(null);
   const mainSliceRef = useRef<HTMLDivElement | null>(null);
+  const asideRef = useRef<HTMLElement | null>(null);
 
   const selectedZoneIds = useMemo(
     () => new Set(selectedZones.map((z) => z.id)),
@@ -895,13 +896,18 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
   };
 
   const handleSelectThumbnail = (lvl: AxialSliceLevel) => {
+    const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 1024;
+    if (isMobileViewport) {
+      // Mobile: single tap selects the slice and immediately opens the interactive full MR view without scrolling away
+      setManualSliceLevel(lvl.id);
+      setEnlargedModalOpen(true);
+      return;
+    }
     if (currentSliceLevel === lvl.id) {
       setEnlargedModalOpen(true);
     } else {
+      // Desktop: switch immediately without jumping/hiding the thumbnail strip
       setManualSliceLevel(lvl.id);
-      requestAnimationFrame(() => {
-        mainSliceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      });
     }
   };
 
@@ -1081,12 +1087,8 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
               <button
                 type="button"
                 onClick={() => handleSelectThumbnail(lvl)}
-                title={
-                  isActive
-                    ? `${lvl.shortName} kesitini tam boyutta büyüt`
-                    : `${lvl.shortName} kesitini seç ve büyüt`
-                }
-                className="relative w-12 h-12 sm:w-[68px] sm:h-[68px] rounded-md overflow-hidden border border-slate-700/80 bg-[#04060a] cursor-pointer group-hover:border-cyan-400/70 transition-colors"
+                title={`${lvl.shortName} kesitini aç`}
+                className="relative w-16 h-16 sm:w-[68px] sm:h-[68px] rounded-md overflow-hidden border border-slate-700/80 bg-[#04060a] cursor-pointer group-hover:border-cyan-400/70 transition-colors"
               >
                 <SingleAxialSliceSVG
                   level={lvl.id}
@@ -1098,7 +1100,7 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
                   thumbnail
                   idSuffix={`thumb-${lvl.id}`}
                 />
-                <span className="absolute bottom-0.5 right-0.5 p-0.5 rounded bg-[#090e17]/80 text-cyan-300 opacity-0 group-hover:opacity-100 transition-opacity">
+                <span className="absolute bottom-0.5 right-0.5 p-0.5 rounded bg-[#090e17]/80 text-cyan-300 opacity-85 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                   <Maximize2 className="w-2.5 h-2.5" />
                 </span>
               </button>
@@ -1110,11 +1112,11 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
   );
 
   return (
-    <div className="h-full flex flex-col lg:flex-row bg-[#090e17] overflow-hidden">
+    <div className="h-full overflow-y-auto lg:overflow-hidden flex flex-col lg:flex-row bg-[#090e17] pb-20 lg:pb-0">
       {/* LEFT MAIN STAGE: Two-Row MR Thumbnail Strip + Large Interactive Diffusion MR Slice */}
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+      <div className="lg:flex-1 min-w-0 shrink-0 lg:shrink flex flex-col lg:overflow-hidden">
         {/* Compact Top Bar: MR Header + Stepper + Overlay/Label/Zoom Controls */}
-        <div className="shrink-0 px-3 sm:px-4 lg:px-5 py-1.5 sm:py-2 bg-[#0b101b] border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+        <div className="shrink-0 sticky top-0 z-20 lg:static px-3 sm:px-4 lg:px-5 py-1.5 sm:py-2 bg-[#0b101b] border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <span className="px-1.5 sm:px-2 py-0.5 rounded bg-cyan-500/20 border border-cyan-500/40 font-mono text-[10px] sm:text-[11px] font-bold text-cyan-200 shrink-0">
               MR
@@ -1175,12 +1177,15 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
         </div>
 
         {/* Scrollable Left Body: 2 Dedicated Rows with Preview Thumbnails + Large Interactive MR */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-2.5 sm:px-4 lg:px-6 py-2.5 sm:py-4">
+        <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto px-2.5 sm:px-4 lg:px-6 py-2.5 sm:py-4">
           <div className="max-w-[940px] mx-auto space-y-2.5 sm:space-y-4">
             {/* TWO DEDICATED ROWS (Superior-to-Inferior): Kortikal / Derin (Row 1) + Beyin Sapı (Row 2) */}
-            <div className="rounded-xl bg-[#0b101b] border border-slate-800/90 p-2 sm:p-3 space-y-2 sm:space-y-3">
+            <div className="rounded-xl bg-[#0b101b] border border-slate-800/90 p-2.5 sm:p-3 space-y-2.5 sm:space-y-3">
+              <p className="lg:hidden text-[11px] text-cyan-200/90 font-medium px-0.5">
+                Açmak istediğiniz MR kesitine tek dokunun:
+              </p>
               {renderThumbnailRow('Kortikal / Derin', supratentorialLevels, 'text-cyan-300')}
-              <div className="border-t border-slate-800/80 pt-2 sm:pt-3">
+              <div className="border-t border-slate-800/80 pt-2.5 sm:pt-3">
                 {renderThumbnailRow('Beyin Sapı', brainstemLevels, 'text-rose-300')}
               </div>
             </div>
@@ -1276,9 +1281,12 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
         </div>
       </div>
 
-      {/* RIGHT PANEL: Expanded 3D Occluded Artery + Full Clinical Picture + Diffusion MR Report */}
-      <aside className="w-full lg:w-[540px] xl:w-[620px] 2xl:w-[680px] shrink-0 h-[50vh] sm:h-[52vh] lg:h-full bg-[#0d131f] border-t lg:border-t-0 lg:border-l border-slate-800/90 flex flex-col overflow-hidden">
-        <div className="px-3.5 sm:px-5 py-2 sm:py-3.5 border-b border-slate-800/90 shrink-0 flex items-center justify-between gap-2">
+      {/* RIGHT PANEL (Below MR on mobile, Side panel on desktop): 3D Occluded Artery + Full Clinical Picture */}
+      <aside
+        ref={asideRef}
+        className="w-full lg:w-[540px] xl:w-[620px] 2xl:w-[680px] shrink-0 lg:h-full bg-[#0d131f] border-t lg:border-t-0 lg:border-l border-slate-800/90 flex flex-col lg:overflow-hidden"
+      >
+        <div className="px-3.5 sm:px-5 py-2.5 sm:py-3.5 border-b border-slate-800/90 shrink-0 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-xs sm:text-base font-semibold text-white truncate">
               {hasOcclusion ? '3D Tıkalı Damar ve Klinik Tablo' : '3D Damar ve Klinik Korelasyon'}
@@ -1303,7 +1311,7 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
           )}
         </div>
 
-        <div ref={sideScrollRef} className="flex-1 overflow-y-auto px-3 sm:px-5 py-2.5 sm:py-4 space-y-2.5 sm:space-y-4">
+        <div ref={sideScrollRef} className="lg:flex-1 lg:overflow-y-auto px-3 sm:px-5 py-2.5 sm:py-4 space-y-2.5 sm:space-y-4">
           {hasOcclusion && primaryArtery ? (
             <>
               {/* 0. MARKED MR AREAS LIST & SAME-ARTERY QUICK ADD */}
@@ -1827,8 +1835,8 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
               </button>
             </div>
 
-            <div className="p-4 flex-1 min-h-0 flex items-center justify-center bg-[#060910]">
-              <div className="w-full max-w-[min(74vh,620px)] aspect-square rounded-xl overflow-hidden border border-slate-700/80 shadow-2xl">
+            <div className="p-3 sm:p-4 flex-1 min-h-0 overflow-y-auto flex flex-col items-center gap-3 bg-[#060910]">
+              <div className="w-full max-w-[min(56vh,540px)] aspect-square rounded-xl overflow-hidden border border-slate-700/80 shadow-2xl shrink-0">
                 <SingleAxialSliceSVG
                   level={currentSliceLevel}
                   activeTerritoryIds={activeTerritories}
@@ -1841,6 +1849,46 @@ export const NeuroimagingSliceViewer: React.FC<NeuroimagingSliceViewerProps> = (
                   idSuffix="modal-enlarged"
                 />
               </div>
+
+              {/* Quick clickable zone chips inside modal for crisp mobile/desktop precision */}
+              <div className="w-full max-w-[580px] flex flex-wrap items-center justify-center gap-1.5">
+                {zonesOnCurrentSlice.map((z) => {
+                  const isActive =
+                    selectedZoneIds.size > 0
+                      ? selectedZoneIds.has(z.id)
+                      : activeTerritories.has(z.territoryId);
+                  return (
+                    <button
+                      key={z.id}
+                      type="button"
+                      onClick={() => handleZoneSelection(z)}
+                      className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer border ${
+                        isActive
+                          ? 'bg-rose-500/25 border-rose-400/70 text-white'
+                          : 'bg-[#0d131f] border-slate-800 text-slate-300 hover:border-cyan-500/50 hover:text-white'
+                      }`}
+                    >
+                      {z.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selectedZones.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEnlargedModalOpen(false);
+                    requestAnimationFrame(() => {
+                      asideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                  }}
+                  className="w-full max-w-[360px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-xs font-semibold text-cyan-100 transition-colors cursor-pointer"
+                >
+                  <span>3D Damar ve Klinik Sonucu Gör ({selectedZones.length} alan)</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -138,6 +138,7 @@ export const CerebralViewport3D: React.FC<CerebralViewport3DProps> = ({
   );
   const [activePresetId, setActivePresetId] = useState<string>('lateral_l');
   const [contextLost, setContextLost] = useState<boolean>(false);
+  const [expandedAnnKey, setExpandedAnnKey] = useState<string | null>(null);
 
   useEffect(() => {
     setBrainOpacity(mode === 'map' ? 0.56 : 0.22);
@@ -754,9 +755,9 @@ export const CerebralViewport3D: React.FC<CerebralViewport3DProps> = ({
         });
       }
 
-      // Vertical de-overlap pass for label cards so multiple annotations stay legible
-      const cardW = s.compact ? 172 : 238;
-      const cardH = s.compact ? 42 : 66;
+      // Vertical de-overlap pass for compact collapsed title chips
+      const cardW = s.compact ? 148 : 186;
+      const cardH = s.compact ? 24 : 28;
       const placedRects: { x: number; y: number }[] = [];
 
       for (const item of projected) {
@@ -775,21 +776,21 @@ export const CerebralViewport3D: React.FC<CerebralViewport3DProps> = ({
         }
 
         if (labelEl) {
-          // Place card to the right if on left half, or left if on right half
+          // Place chip to the right if on left half, or left if on right half
           const preferLeft = item.sx > viewportW * 0.58;
-          let lx = preferLeft ? item.sx - cardW - 14 : item.sx + 14;
+          let lx = preferLeft ? item.sx - cardW - 12 : item.sx + 12;
           let ly = item.sy - cardH * 0.5;
 
-          const minY = s.compact ? 26 : 48;
-          const maxY = s.compact ? viewportH - cardH - 8 : viewportH - cardH - 96;
-          lx = Math.max(10, Math.min(lx, viewportW - cardW - 10));
+          const minY = s.compact ? 26 : 44;
+          const maxY = s.compact ? viewportH - cardH - 10 : viewportH - cardH - 88;
+          lx = Math.max(8, Math.min(lx, viewportW - cardW - 8));
           ly = Math.max(minY, Math.min(ly, Math.max(minY, maxY)));
 
           for (const prev of placedRects) {
             const overlapX = Math.abs(lx - prev.x) < cardW - 8;
             const overlapY = Math.abs(ly - prev.y) < cardH + 6;
             if (overlapX && overlapY) {
-              ly = Math.min(maxY, prev.y + cardH + 8);
+              ly = Math.min(maxY, prev.y + cardH + 6);
             }
           }
           placedRects.push({ x: lx, y: ly });
@@ -1049,26 +1050,27 @@ export const CerebralViewport3D: React.FC<CerebralViewport3DProps> = ({
         </div>
       )}
 
-      {/* Minimal Top Hint */}
+      {/* Minimal Translucent Top Hint */}
       <div className={`pointer-events-none absolute ${compact ? 'top-1.5 left-2' : 'top-2.5 sm:top-3.5 left-2.5 sm:left-4'} z-10 max-w-[calc(100%-1rem)]`}>
-        <p className="text-[9px] sm:text-[11px] text-slate-300 bg-[#090e17]/88 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded border border-slate-800/90 leading-tight truncate">
+        <p className="text-[9px] sm:text-[11px] text-slate-300/90 bg-[#090e17]/55 backdrop-blur-[2px] px-2 sm:px-2.5 py-0.5 sm:py-1 rounded border border-slate-700/50 leading-tight truncate">
           {hasActiveOcclusion
             ? perforatorOnly
               ? compact
-                ? 'Fokal perforan dal tıkanıklığı (ana gövde açık)'
-                : 'Fokal perforan / dal tıkanıklığı (ana gövde açık) · Sürükleyin'
+                ? 'Fokal perforan tıkanıklığı (ana gövde açık)'
+                : 'Fokal perforan / dal tıkanıklığı (ana gövde açık) · Etiket üzerine gelin'
               : compact
-                ? 'Tıkalı arter ve etkilenen alan işaretli'
-                : 'Etkilenen arter ve fonksiyonel alanlar işaretli · Sürükleyin'
+                ? 'Tıkalı arter işaretli · Detay için üzerine gelin'
+                : 'Etkilenen arter ve alanlar işaretli · Detay için etiket üzerine gelin'
             : 'MR veya Klinik seçimi sonrası etkilenen damarlar vurgulanır'}
         </p>
       </div>
 
-      {/* Projected 3D Callout Markers & Explanations ONLY for Affected Arteries and Affected Functional Areas */}
+      {/* Projected 3D Callout Title Chips (Collapsed by Default, Expand on Hover/Tap with High Transparency) */}
       {showAnnotations && hasActiveOcclusion && activeAnnotations.length > 0 && (
         <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
           {activeAnnotations.map((ann) => {
             const isArtery = ann.kind === 'artery';
+            const isExpanded = expandedAnnKey === ann.key;
             return (
               <React.Fragment key={ann.key}>
                 {/* 3D Anchor Point */}
@@ -1078,44 +1080,84 @@ export const CerebralViewport3D: React.FC<CerebralViewport3DProps> = ({
                     else dotRefs.current.delete(ann.key);
                   }}
                   style={{ opacity: 0, willChange: 'transform' }}
-                  className={`absolute top-0 left-0 w-2 h-2 rounded-full border border-white ${
+                  className={`pointer-events-none absolute top-0 left-0 w-2 h-2 rounded-full border border-white/90 ${
                     isArtery ? 'bg-blue-500' : 'bg-rose-400'
                   }`}
                 />
 
-                {/* Solid Focused Explanation Card (No backdrop-filter over WebGL) */}
+                {/* Translucent Title Chip -> Expands smoothly on hover/tap and collapses back on leave */}
                 <div
                   ref={(el) => {
                     if (el) labelRefs.current.set(ann.key, el);
                     else labelRefs.current.delete(ann.key);
                   }}
+                  onMouseEnter={() => setExpandedAnnKey(ann.key)}
+                  onMouseLeave={() =>
+                    setExpandedAnnKey((prev) => (prev === ann.key ? null : prev))
+                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setExpandedAnnKey((prev) => (prev === ann.key ? null : ann.key));
+                  }}
                   style={{ opacity: 0, willChange: 'transform' }}
-                  className={`absolute top-0 left-0 rounded-lg border shadow-lg ${
-                    compact ? 'w-[172px] px-2 py-1.5' : 'w-[238px] px-2.5 py-2'
-                  } ${
-                    isArtery
-                      ? 'bg-[#0a1529]/95 border-blue-400/70'
-                      : 'bg-[#1a0d16]/95 border-rose-400/60'
+                  className={`pointer-events-auto cursor-pointer absolute top-0 left-0 rounded-md border backdrop-blur-[2px] transition-[width,padding,background-color,box-shadow] duration-150 ${
+                    isExpanded
+                      ? `${compact ? 'w-[205px] px-2.5 py-2' : 'w-[248px] px-3 py-2'} z-30 shadow-xl ${
+                          isArtery
+                            ? 'bg-[#0a1529]/62 border-blue-400/75'
+                            : 'bg-[#1a0d16]/62 border-rose-400/70'
+                        }`
+                      : `${compact ? 'w-[148px] px-2 py-1' : 'w-[186px] px-2.5 py-1'} z-10 shadow-sm ${
+                          isArtery
+                            ? 'bg-[#0a1529]/50 border-blue-400/45 hover:border-blue-300/70'
+                            : 'bg-[#1a0d16]/50 border-rose-400/45 hover:border-rose-300/70'
+                        }`
                   }`}
                 >
-                  <p
-                    className={`text-[10px] font-semibold leading-none ${
-                      isArtery ? 'text-blue-300' : 'text-rose-300'
-                    }`}
-                  >
-                    {ann.badge}
-                  </p>
-                  <p
-                    className={`mt-1 font-semibold text-white leading-snug ${
-                      compact ? 'text-[10px] line-clamp-2' : 'text-xs line-clamp-2'
-                    }`}
-                  >
-                    {ann.title}
-                  </p>
-                  {!compact && ann.explanation && (
-                    <p className="mt-1 text-[11px] text-slate-300 leading-snug line-clamp-2">
-                      {ann.explanation}
-                    </p>
+                  {isExpanded ? (
+                    <>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                            isArtery ? 'bg-blue-400' : 'bg-rose-400'
+                          }`}
+                        />
+                        <p
+                          className={`text-[9px] sm:text-[10px] font-semibold leading-none ${
+                            isArtery ? 'text-blue-200' : 'text-rose-200'
+                          }`}
+                        >
+                          {ann.badge}
+                        </p>
+                      </div>
+                      <p
+                        className={`mt-1 font-semibold text-white leading-snug ${
+                          compact ? 'text-[10px]' : 'text-xs'
+                        }`}
+                      >
+                        {ann.title}
+                      </p>
+                      {ann.explanation && (
+                        <p className="mt-1 text-[10px] sm:text-[11px] text-slate-200/95 leading-snug">
+                          {ann.explanation}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          isArtery ? 'bg-blue-400' : 'bg-rose-400'
+                        }`}
+                      />
+                      <p
+                        className={`font-semibold text-white/95 leading-tight truncate ${
+                          compact ? 'text-[10px]' : 'text-[11px]'
+                        }`}
+                      >
+                        {ann.title}
+                      </p>
+                    </div>
                   )}
                 </div>
               </React.Fragment>

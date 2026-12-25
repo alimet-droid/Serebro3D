@@ -990,15 +990,15 @@ export const SLICE_LESION_ZONES: SliceLesionZone[] = [
     regionId: 'thalamus_l',
     syndromeId: 'thalamic_syndrome',
     side: 'Sol',
-    shortLabel: 'Sol Talamus',
-    label: 'Sol Talamus — VPL/VPM & Pulvinar (Dejerine-Roussy)',
+    shortLabel: 'Sol Lateral Talamus',
+    label: 'Sol Lateral Talamus — VPL/VPM & Pulvinar (Dejerine-Roussy)',
     sliceLevel: 'thalamus_capsular',
-    path: 'M 184 166 C 198 164, 210 176, 210 198 C 208 218, 196 226, 184 220 Z',
-    labelPos: [197, 196],
-    dwiSign: 'Sol talamus VPL/VPM ve pulvinar çekirdeklerinde keskin parlak DWI hiperintensitesi.',
-    adcSign: 'Sol talamusta belirgin koyu hipointens ADC.',
-    flairSign: 'Sol talamusta keskin sınırlı FLAIR sinyal artışı.',
-    timeWindowNote: 'Dejerine-Roussy Sendromu: Sağ yarıda saf hemianestezi ve geç dönemde yanıcı talamik ağrı.',
+    path: 'M 195 166 C 204 168, 211 178, 211 198 C 209 216, 202 224, 195 221 Z',
+    labelPos: [203, 196],
+    dwiSign: 'Sol lateral talamus (VPL/VPM ve pulvinar) çekirdeklerinde keskin parlak DWI hiperintensitesi.',
+    adcSign: 'Sol lateral talamusta belirgin koyu hipointens ADC.',
+    flairSign: 'Sol lateral talamusta keskin sınırlı FLAIR sinyal artışı.',
+    timeWindowNote: 'Dejerine-Roussy Sendromu (Talamogenikülat arter): Sağ yarıda saf hemianestezi ve geç dönemde yanıcı talamik ağrı.',
   },
   {
     id: 'tc_thalamus_r',
@@ -1007,15 +1007,15 @@ export const SLICE_LESION_ZONES: SliceLesionZone[] = [
     regionId: 'thalamus_l',
     syndromeId: 'thalamic_syndrome',
     side: 'Sağ',
-    shortLabel: 'Sağ Talamus',
-    label: 'Sağ Talamus — VPL/VPM & Pulvinar (Dejerine-Roussy)',
+    shortLabel: 'Sağ Lateral Talamus',
+    label: 'Sağ Lateral Talamus — VPL/VPM & Pulvinar (Dejerine-Roussy)',
     sliceLevel: 'thalamus_capsular',
-    path: 'M 176 166 C 162 164, 150 176, 150 198 C 152 218, 164 226, 176 220 Z',
-    labelPos: [163, 196],
-    dwiSign: 'Sağ talamus VPL/VPM çekirdeklerinde parlak DWI kısıtlanması.',
-    adcSign: 'Sağ talamusta fokal koyu ADC.',
-    flairSign: 'Sağ talamusta FLAIR hiperintensitesi.',
-    timeWindowNote: 'Sağ talamik lakün: Sol yarıda saf duysal inme ve talamik ağrı sendromu.',
+    path: 'M 165 166 C 156 168, 149 178, 149 198 C 151 216, 158 224, 165 221 Z',
+    labelPos: [157, 196],
+    dwiSign: 'Sağ lateral talamus VPL/VPM çekirdeklerinde parlak DWI kısıtlanması.',
+    adcSign: 'Sağ lateral talamusta fokal koyu ADC.',
+    flairSign: 'Sağ lateral talamusta FLAIR hiperintensitesi.',
+    timeWindowNote: 'Sağ talamogenikülat lakün: Sol yarıda saf duysal inme ve talamik ağrı sendromu.',
   },
   {
     id: 'tc_sensorimotor_l',
@@ -1052,21 +1052,38 @@ export const SLICE_LESION_ZONES: SliceLesionZone[] = [
     timeWindowNote: 'Sensorimotor laküner inme: Kortikal bulgu olmaksızın sol yarıda motor güçsüzlük + duyu kaybı birlikteliği.',
   },
   {
-    id: 'tc_percheron',
-    territoryId: 'midbrain_dorsal',
-    arteryId: 'basilar',
+    id: 'tc_thalamoperf_l',
+    territoryId: 'thalamus_l',
+    arteryId: 'pca_l',
     regionId: 'thalamus_l',
     syndromeId: 'top_of_basilar_syndrome',
-    side: 'Orta Hat',
-    shortLabel: 'Paramadyan Talamus (Percheron)',
-    label: 'Bilateral Paramadyan Talamus & Diensefalon — Percheron Arteri',
+    side: 'Sol',
+    shortLabel: 'Sol Paramadyan Talamus',
+    label: 'Sol Paramadyan Talamus — Sol Talamoperforan Arterler',
     sliceLevel: 'thalamus_capsular',
-    path: 'M 166 174 C 173 171, 178 175, 180 180 C 182 175, 187 171, 194 174 C 197 184, 195 198, 189 204 C 184 205, 182 201, 180 197 C 178 201, 176 205, 171 204 C 165 198, 163 184, 166 174 Z',
-    labelPos: [180, 188],
-    dwiSign: 'Bilateral paramadyan talamus ve mezodiensefalik geçiş bölgesinde simetrik kelebek/V biçimli parlak DWI kısıtlanması.',
-    adcSign: 'Her iki paramadyan talamusta keskin koyu ADC düşüşü.',
-    flairSign: '3. ventrikül her iki yanında bilateral paramadyan talamik FLAIR hiperintensitesi.',
-    timeWindowNote: 'Percheron arteri (tek PCA P1 kaynaklı ortak talamoperforan) tıkanıklığı: ani somnolans/koma, dikey bakış felci ve amnezi üçlüsü yapar.',
+    path: 'M 183 168 C 188 167, 193 170, 194 176 L 194 212 C 192 217, 187 218, 183 215 Z',
+    labelPos: [189, 192],
+    dwiSign: 'Sol paramadyan (medial) talamusta 3. ventrikül sol duvarına komşu keskin parlak DWI kısıtlanması.',
+    adcSign: 'Sol paramadyan talamusta fokal koyu ADC düşüşü.',
+    flairSign: '3. ventrikül sol komşuluğunda tek taraflı paramadyan talamik FLAIR hiperintensitesi.',
+    timeWindowNote: 'Sol talamoperforan arter (Sol PCA P1 perforanı) tıkanıklığı: somnolans, sözel bellek/dil bozukluğu ve dikey bakış kısıtlılığı yapabilir; sağ paramadyan talamus da eklenirse Percheron arteri tutulumunu gösterir.',
+  },
+  {
+    id: 'tc_thalamoperf_r',
+    territoryId: 'thalamus_r',
+    arteryId: 'pca_r',
+    regionId: 'thalamus_l',
+    syndromeId: 'top_of_basilar_syndrome',
+    side: 'Sağ',
+    shortLabel: 'Sağ Paramadyan Talamus',
+    label: 'Sağ Paramadyan Talamus — Sağ Talamoperforan Arterler',
+    sliceLevel: 'thalamus_capsular',
+    path: 'M 177 168 C 172 167, 167 170, 166 176 L 166 212 C 168 217, 173 218, 177 215 Z',
+    labelPos: [171, 192],
+    dwiSign: 'Sağ paramadyan (medial) talamusta 3. ventrikül sağ duvarına komşu keskin parlak DWI kısıtlanması.',
+    adcSign: 'Sağ paramadyan talamusta fokal koyu ADC düşüşü.',
+    flairSign: '3. ventrikül sağ komşuluğunda tek taraflı paramadyan talamik FLAIR hiperintensitesi.',
+    timeWindowNote: 'Sağ talamoperforan arter (Sağ PCA P1 perforanı) tıkanıklığı: somnolans, görsel-uzaysal ihmal/amnezi ve dikey bakış kısıtlılığı yapabilir; sol paramadyan talamus da eklenirse Percheron arteri tutulumunu gösterir.',
   },
   {
     id: 'tc_pca_l',
@@ -1277,21 +1294,38 @@ export const SLICE_LESION_ZONES: SliceLesionZone[] = [
     timeWindowNote: 'Sağ fusiform yüz alanı (FFA) tutulumu yüz tanıma güçlüğü (prozopagnozi) ve sol görme alanı kaybı yapar.',
   },
   {
-    id: 'tb_mesodiencephalic',
-    territoryId: 'midbrain_dorsal',
-    arteryId: 'basilar',
+    id: 'tb_mesodiencephalic_l',
+    territoryId: 'midbrain_l',
+    arteryId: 'pca_l',
     regionId: 'midbrain_dorsal',
     syndromeId: 'top_of_basilar_syndrome',
-    side: 'Orta Hat',
-    shortLabel: 'Üst Mezensefalon–Diensefalon',
-    label: 'Mezensefalon Üst–Diensefalon Bileşkesi — Percheron & Talamoperforanlar',
+    side: 'Sol',
+    shortLabel: 'Sol Üst Mezensefalon–Diensefalon',
+    label: 'Sol Mezensefalon Üst–Diensefalon Bileşkesi — Sol Talamoperforan',
     sliceLevel: 'temporal_basal',
-    path: 'M 180 165 C 170 156, 153 160, 153 176 C 155 190, 167 199, 180 197 C 193 199, 205 190, 207 176 C 207 160, 190 156, 180 165 Z',
-    labelPos: [180, 178],
-    dwiSign: 'Rostral mezensefalon–diensefalon (subtalamus & interpedinküler paramadyan) bileşkesinde simetrik veya paramadyan parlak DWI kısıtlanması ("V işareti").',
-    adcSign: 'Mezodiensefalik bileşkede fokal koyu ADC düşüşü.',
-    flairSign: 'Üst mezensefalon ve subtalamik-talamik geçiş düzeyinde FLAIR hiperintensitesi.',
-    timeWindowNote: 'Baziler tepe / PCA P1 paramadyan talamoperforan (Percheron & posterior talamo-subtalamik arterler) tutulumu: bilinç dalgalanması/hipersomni, dikey bakış felci ve pedinküler halüsinozis oluşturur.',
+    path: 'M 181 165 C 190 156, 207 160, 207 176 C 205 190, 193 199, 181 197 Z',
+    labelPos: [194, 178],
+    dwiSign: 'Sol rostral mezensefalon–diensefalon (subtalamus & interpedinküler paramadyan) bileşkesinde fokal parlak DWI kısıtlanması.',
+    adcSign: 'Sol mezodiensefalik bileşkede fokal koyu ADC düşüşü.',
+    flairSign: 'Sol üst mezensefalon ve subtalamik-talamik geçiş düzeyinde FLAIR hiperintensitesi.',
+    timeWindowNote: 'Sol PCA P1 paramadyan talamoperforan arteri tıkanıklığı; sağ taraf da birlikte işaretlenirse Percheron arteri / bilateral paramadyan tutulum gösterir.',
+  },
+  {
+    id: 'tb_mesodiencephalic_r',
+    territoryId: 'midbrain_r',
+    arteryId: 'pca_r',
+    regionId: 'midbrain_dorsal',
+    syndromeId: 'top_of_basilar_syndrome',
+    side: 'Sağ',
+    shortLabel: 'Sağ Üst Mezensefalon–Diensefalon',
+    label: 'Sağ Mezensefalon Üst–Diensefalon Bileşkesi — Sağ Talamoperforan',
+    sliceLevel: 'temporal_basal',
+    path: 'M 179 165 C 170 156, 153 160, 153 176 C 155 190, 167 199, 179 197 Z',
+    labelPos: [166, 178],
+    dwiSign: 'Sağ rostral mezensefalon–diensefalon (subtalamus & interpedinküler paramadyan) bileşkesinde fokal parlak DWI kısıtlanması.',
+    adcSign: 'Sağ mezodiensefalik bileşkede fokal koyu ADC düşüşü.',
+    flairSign: 'Sağ üst mezensefalon ve subtalamik-talamik geçiş düzeyinde FLAIR hiperintensitesi.',
+    timeWindowNote: 'Sağ PCA P1 paramadyan talamoperforan arteri tıkanıklığı; sol taraf da birlikte işaretlenirse Percheron arteri / bilateral paramadyan tutulum gösterir.',
   },
 
   // =========================================================================
@@ -1366,38 +1400,72 @@ export const SLICE_LESION_ZONES: SliceLesionZone[] = [
     timeWindowNote: 'Sağ 3. KS felci + sol ekstremitelerde rubral tremor / hemiataksi.',
   },
   {
-    id: 'mb_parinaud',
+    id: 'mb_parinaud_l',
     territoryId: 'midbrain_dorsal',
     arteryId: 'pca_l',
     regionId: 'midbrain_dorsal',
     syndromeId: 'parinaud_syndrome',
-    side: 'Orta Hat',
-    shortLabel: 'Parinaud (Tektum)',
-    label: 'Dorsal Mezensefalon — Tektal Plaka / Kollikulus (Parinaud)',
+    side: 'Sol',
+    shortLabel: 'Sol Dorsal Tektum (Parinaud)',
+    label: 'Sol Dorsal Mezensefalon — Tektal Plaka / Kollikulus (Parinaud)',
     sliceLevel: 'midbrain',
-    path: 'M 162 204 C 172 201, 188 201, 198 204 C 202 214, 194 222, 180 224 C 166 222, 158 214, 162 204 Z',
-    labelPos: [180, 214],
-    dwiSign: 'Dorsal mezensefalon (kuadrigeminal plaka / süperior kollikulus) düzeyinde parlak DWI kısıtlanması.',
-    adcSign: 'Pretektal dorsal mezensefalonda karşılık gelen koyu ADC.',
-    flairSign: 'Süperior kollikulus ve periaquaduktal bölgede fokal T2-FLAIR hiperintensitesi.',
-    timeWindowNote: 'Parinaud sendromu: Yukarı bakış felci, ışık-yakın disosiyasyonu ve konverjans-retraksiyon nistagmusu.',
+    path: 'M 181 201 C 189 201, 195 203, 199 206 C 201 214, 194 222, 181 224 Z',
+    labelPos: [190, 213],
+    dwiSign: 'Sol dorsal mezensefalon (kuadrigeminal plaka / süperior kollikulus) düzeyinde parlak DWI kısıtlanması.',
+    adcSign: 'Sol pretektal dorsal mezensefalonda karşılık gelen koyu ADC.',
+    flairSign: 'Sol süperior kollikulus ve periaquaduktal bölgede fokal T2-FLAIR hiperintensitesi.',
+    timeWindowNote: 'Sol kuvadrigeminal / posterior medial koroidal arter dalı: yukarı bakış kısıtlılığı ve ışık-yakın ayrışması (Parinaud).',
   },
   {
-    id: 'mb_mesodiencephalic',
+    id: 'mb_parinaud_r',
     territoryId: 'midbrain_dorsal',
-    arteryId: 'basilar',
+    arteryId: 'pca_r',
+    regionId: 'midbrain_dorsal',
+    syndromeId: 'parinaud_syndrome',
+    side: 'Sağ',
+    shortLabel: 'Sağ Dorsal Tektum (Parinaud)',
+    label: 'Sağ Dorsal Mezensefalon — Tektal Plaka / Kollikulus (Parinaud)',
+    sliceLevel: 'midbrain',
+    path: 'M 179 201 C 171 201, 165 203, 161 206 C 159 214, 166 222, 179 224 Z',
+    labelPos: [170, 213],
+    dwiSign: 'Sağ dorsal mezensefalon (kuadrigeminal plaka / süperior kollikulus) düzeyinde parlak DWI kısıtlanması.',
+    adcSign: 'Sağ pretektal dorsal mezensefalonda karşılık gelen koyu ADC.',
+    flairSign: 'Sağ süperior kollikulus ve periaquaduktal bölgede fokal T2-FLAIR hiperintensitesi.',
+    timeWindowNote: 'Sağ kuvadrigeminal / posterior medial koroidal arter dalı: yukarı bakış kısıtlılığı ve ışık-yakın ayrışması (Parinaud).',
+  },
+  {
+    id: 'mb_mesodiencephalic_l',
+    territoryId: 'midbrain_l',
+    arteryId: 'pca_l',
     regionId: 'midbrain_dorsal',
     syndromeId: 'top_of_basilar_syndrome',
-    side: 'Orta Hat',
-    shortLabel: 'Üst Mezensefalon–Diensefalon',
-    label: 'Mezensefalon Üst–Diensefalon Bileşkesi — Paramadyan Talamoperforan / Percheron',
+    side: 'Sol',
+    shortLabel: 'Sol Üst Mezodiensefalon',
+    label: 'Sol Mezensefalon Üst–Diensefalon Bileşkesi — Sol Talamoperforan',
     sliceLevel: 'midbrain',
-    path: 'M 169 162 C 175 155, 185 155, 191 162 C 193 171, 187 178, 180 179 C 173 178, 167 171, 169 162 Z',
-    labelPos: [180, 167],
-    dwiSign: 'İnterpedinküler fossa arkasında rostral paramadyan mezensefalon–diensefalon bileşkesinde parlak "V biçimli" DWI hiperintensitesi.',
-    adcSign: 'Rostral paramadyan mezodiensefalik bileşkede koyu ADC.',
-    flairSign: 'Üst mezensefalon ve subtalamik bileşkede fokal T2-FLAIR hiperintensitesi.',
-    timeWindowNote: 'PCA P1 proksimal / Baziler tepe paramadyan talamoperforan (Percheron) arterleri besler; somnolans, dikey bakış felci (riMLF) ve hafıza bozukluğu ile seyreder.',
+    path: 'M 181 156 C 186 156, 191 159, 193 164 C 194 171, 189 177, 181 178 Z',
+    labelPos: [187, 167],
+    dwiSign: 'Sol interpedinküler fossa arkasında rostral paramadyan mezensefalon–diensefalon bileşkesinde fokal parlak DWI hiperintensitesi.',
+    adcSign: 'Sol rostral paramadyan mezodiensefalik bileşkede koyu ADC.',
+    flairSign: 'Sol üst mezensefalon ve subtalamik bileşkede fokal T2-FLAIR hiperintensitesi.',
+    timeWindowNote: 'Sol PCA P1 paramadyan talamoperforan arteri besler; sağ taraf da eklenirse Percheron arteri / bilateral paramadyan tutulumu gösterir.',
+  },
+  {
+    id: 'mb_mesodiencephalic_r',
+    territoryId: 'midbrain_r',
+    arteryId: 'pca_r',
+    regionId: 'midbrain_dorsal',
+    syndromeId: 'top_of_basilar_syndrome',
+    side: 'Sağ',
+    shortLabel: 'Sağ Üst Mezodiensefalon',
+    label: 'Sağ Mezensefalon Üst–Diensefalon Bileşkesi — Sağ Talamoperforan',
+    sliceLevel: 'midbrain',
+    path: 'M 179 156 C 174 156, 169 159, 167 164 C 166 171, 171 177, 179 178 Z',
+    labelPos: [173, 167],
+    dwiSign: 'Sağ interpedinküler fossa arkasında rostral paramadyan mezensefalon–diensefalon bileşkesinde fokal parlak DWI hiperintensitesi.',
+    adcSign: 'Sağ rostral paramadyan mezodiensefalik bileşkede koyu ADC.',
+    flairSign: 'Sağ üst mezensefalon ve subtalamik bileşkede fokal T2-FLAIR hiperintensitesi.',
+    timeWindowNote: 'Sağ PCA P1 paramadyan talamoperforan arteri besler; sol taraf da eklenirse Percheron arteri / bilateral paramadyan tutulumu gösterir.',
   },
   {
     id: 'mb_sca_l',
@@ -1438,21 +1506,38 @@ export const SLICE_LESION_ZONES: SliceLesionZone[] = [
   // 8. UPPER / MID PONS LEVEL (-22 mm) — DETAILED BRAINSTEM SLICE #2
   // =========================================================================
   {
-    id: 'up_basilar',
-    territoryId: 'pons_basilar',
+    id: 'up_paramedian_l',
+    territoryId: 'pons_paramedian_l',
     arteryId: 'basilar',
     regionId: 'pons_ventral',
-    syndromeId: 'basilar_syndrome',
-    side: 'Orta Hat',
-    shortLabel: 'Ventral Pons (Locked-in)',
-    label: 'Bilateral Ventral Pons — Basis Pontis (Baziler / Locked-in)',
+    syndromeId: 'lacunar_syndrome',
+    side: 'Sol',
+    shortLabel: 'Sol Paramadyan Pons',
+    label: 'Sol Paramadyan Ventral Pons — Basis Pontis Perforanı',
     sliceLevel: 'upper_pons',
-    path: 'M 134 134 C 160 120, 200 120, 226 134 C 234 152, 228 170, 212 175 C 192 178, 168 178, 148 175 C 132 170, 126 152, 134 134 Z',
-    labelPos: [180, 152],
-    dwiSign: 'Bilateral ventral ponsta (basis pontis) geniş simetrik parlak difüzyon kısıtlanması.',
-    adcSign: 'Bilateral basis pontiste belirgin koyu hipointens ADC.',
-    flairSign: 'Pons tabanında bilateral paramadyan T2-FLAIR hiperintensitesi.',
-    timeWindowNote: 'Locked-in sendromu: Bilinç ve dikey göz hareketleri korunurken kuadripleji ve anartri gelişir.',
+    path: 'M 181 124 C 192 124, 202 127, 206 135 L 204 174 C 196 177, 188 177, 181 176 Z',
+    labelPos: [193, 150],
+    dwiSign: 'Sol paramadyan ventral ponsta orta hattı geçmeyen keskin sınırlı parlak difüzyon kısıtlanması.',
+    adcSign: 'Sol paramadyan basis pontiste belirgin koyu hipointens ADC.',
+    flairSign: 'Sol ventral ponsta orta hatta dayanan tek taraflı FLAIR hiperintensitesi.',
+    timeWindowNote: 'Sol paramadyan pontin perforan arter tıkanıklığı: sağ saf motor hemiparezi ve dizartri yapar; sağ paramadyan pons da birlikte işaretlenirse bilateral ventral pons (Locked-in) tablosu oluşur.',
+  },
+  {
+    id: 'up_paramedian_r',
+    territoryId: 'pons_paramedian_r',
+    arteryId: 'basilar',
+    regionId: 'pons_ventral',
+    syndromeId: 'lacunar_syndrome',
+    side: 'Sağ',
+    shortLabel: 'Sağ Paramadyan Pons',
+    label: 'Sağ Paramadyan Ventral Pons — Basis Pontis Perforanı',
+    sliceLevel: 'upper_pons',
+    path: 'M 179 124 C 168 124, 158 127, 154 135 L 156 174 C 164 177, 172 177, 179 176 Z',
+    labelPos: [167, 150],
+    dwiSign: 'Sağ paramadyan ventral ponsta orta hattı geçmeyen keskin sınırlı parlak difüzyon kısıtlanması.',
+    adcSign: 'Sağ paramadyan basis pontiste belirgin koyu hipointens ADC.',
+    flairSign: 'Sağ ventral ponsta orta hatta dayanan tek taraflı FLAIR hiperintensitesi.',
+    timeWindowNote: 'Sağ paramadyan pontin perforan arter tıkanıklığı: sol saf motor hemiparezi ve dizartri yapar; sol paramadyan pons da birlikte işaretlenirse bilateral ventral pons (Locked-in) tablosu oluşur.',
   },
   {
     id: 'up_ataxic_l',
@@ -1461,14 +1546,14 @@ export const SLICE_LESION_ZONES: SliceLesionZone[] = [
     regionId: 'pons_ventral',
     syndromeId: 'lacunar_ataxic_hemiparesis_syndrome',
     side: 'Sol',
-    shortLabel: 'Sol Basis Pontis (Ataksik)',
-    label: 'Sol Ventral Pons (Basis Pontis) — Ataksik Hemiparezi Lakünü',
+    shortLabel: 'Sol Anterolateral Pons (Ataksik)',
+    label: 'Sol Anterolateral Basis Pontis — Ataksik Hemiparezi Lakünü',
     sliceLevel: 'upper_pons',
-    path: 'M 192 142 C 204 140, 216 146, 216 158 C 210 167, 196 168, 190 158 Z',
-    labelPos: [204, 154],
-    dwiSign: 'Sol basis pontiste kortikospinal ve kortikopontoserebellar lifler düzeyinde tek taraflı küçük parlak laküner DWI odağı.',
-    adcSign: 'Sol basis pontiste noktasal koyu ADC düşüşü.',
-    flairSign: 'Sol ventral ponsta orta hattı geçmeyen fokal FLAIR hiperintensitesi.',
+    path: 'M 208 136 C 220 137, 232 146, 232 162 C 228 172, 216 175, 206 173 Z',
+    labelPos: [219, 155],
+    dwiSign: 'Sol anterolateral basis pontiste kortikospinal ve kortikopontoserebellar lifler düzeyinde tek taraflı küçük parlak laküner DWI odağı.',
+    adcSign: 'Sol anterolateral basis pontiste noktasal koyu ADC düşüşü.',
+    flairSign: 'Sol anterolateral ponsta fokal FLAIR hiperintensitesi.',
     timeWindowNote: 'Ataksik hemiparezi laküner sendromu: Sağda hafif-orta piramidal güçsüzlük + aynı tarafta orantısız serebellar tip ataksi.',
   },
   {
@@ -1478,14 +1563,14 @@ export const SLICE_LESION_ZONES: SliceLesionZone[] = [
     regionId: 'pons_ventral',
     syndromeId: 'lacunar_ataxic_hemiparesis_syndrome',
     side: 'Sağ',
-    shortLabel: 'Sağ Basis Pontis (Ataksik)',
-    label: 'Sağ Ventral Pons (Basis Pontis) — Ataksik Hemiparezi Lakünü',
+    shortLabel: 'Sağ Anterolateral Pons (Ataksik)',
+    label: 'Sağ Anterolateral Basis Pontis — Ataksik Hemiparezi Lakünü',
     sliceLevel: 'upper_pons',
-    path: 'M 168 142 C 156 140, 144 146, 144 158 C 150 167, 164 168, 170 158 Z',
-    labelPos: [156, 154],
-    dwiSign: 'Sağ basis pontiste tek taraflı fokal parlak laküner DWI hiperintensitesi.',
-    adcSign: 'Sağ ventral ponsta noktasal koyu ADC.',
-    flairSign: 'Sağ basis pontiste sınırlı fokal FLAIR sinyal artışı.',
+    path: 'M 152 136 C 140 137, 128 146, 128 162 C 132 172, 144 175, 154 173 Z',
+    labelPos: [141, 155],
+    dwiSign: 'Sağ anterolateral basis pontiste tek taraflı fokal parlak laküner DWI hiperintensitesi.',
+    adcSign: 'Sağ anterolateral ventral ponsta noktasal koyu ADC.',
+    flairSign: 'Sağ anterolateral basis pontiste sınırlı fokal FLAIR sinyal artışı.',
     timeWindowNote: 'Ataksik hemiparezi laküner sendromu: Solda güçsüzlük + aynı tarafta orantısız ataksi ve dismetri.',
   },
   {
@@ -1871,11 +1956,12 @@ export const ZONE_CULPRIT_ARTERIES: Record<string, CulpritArteryInfo> = {
   tc_mca_inf_r: { name: 'Sağ Posterior Temporal & Temporo-Oksipital Arterler', origin: 'Sağ MCA M2 İnferior Divizyon Dalı' },
   tc_lsa_l: { name: 'Sol Anterior Koroidal Arter (AChA) & Lentikülostriat Perforanlar', origin: 'Sol Supraklinoid İKA / MCA M1 Perforanı' },
   tc_lsa_r: { name: 'Sağ Anterior Koroidal Arter (AChA) & Lentikülostriat Perforanlar', origin: 'Sağ Supraklinoid İKA / MCA M1 Perforanı' },
-  tc_thalamus_l: { name: 'Sol Talamogenikülat & Talamoperforan Arterler', origin: 'Sol PCA P1-P2 Talamik Perforanları · PCA Ana Gövdesi Açık' },
-  tc_thalamus_r: { name: 'Sağ Talamogenikülat & Talamoperforan Arterler', origin: 'Sağ PCA P1-P2 Talamik Perforanları · PCA Ana Gövdesi Açık' },
+  tc_thalamus_l: { name: 'Sol Talamogenikülat Arterler (Lateral Talamus)', origin: 'Sol PCA P2 Lateral Talamik Perforanları · Sol PCA Ana Gövdesi Açık' },
+  tc_thalamus_r: { name: 'Sağ Talamogenikülat Arterler (Lateral Talamus)', origin: 'Sağ PCA P2 Lateral Talamik Perforanları · Sağ PCA Ana Gövdesi Açık' },
   tc_sensorimotor_l: { name: 'Sol Talamokapsüler Perforan Arterler (Talamogenikülat / LSA / AChA)', origin: 'Sol Derin Talamokapsüler Laküner Perforanlar' },
   tc_sensorimotor_r: { name: 'Sağ Talamokapsüler Perforan Arterler (Talamogenikülat / LSA / AChA)', origin: 'Sağ Derin Talamokapsüler Laküner Perforanlar' },
-  tc_percheron: { name: 'Percheron Arteri (Bilateral Paramadyan Talamoperforan)', origin: 'PCA P1 / Baziler Tepe Perforanı · Baziler & PCA Ana Gövdesi Açık' },
+  tc_thalamoperf_l: { name: 'Sol Talamoperforan Arterler (Sol Paramadyan Talamus)', origin: 'Sol PCA P1 Paramadyan Perforanı · Sol PCA Ana Gövdesi Açık' },
+  tc_thalamoperf_r: { name: 'Sağ Talamoperforan Arterler (Sağ Paramadyan Talamus)', origin: 'Sağ PCA P1 Paramadyan Perforanı · Sağ PCA Ana Gövdesi Açık' },
   tc_pca_l: { name: 'Sol Kalkarin Arter', origin: 'Sol PCA P4 Terminal Kortikal Dalı' },
   tc_pca_r: { name: 'Sağ Kalkarin Arter', origin: 'Sağ PCA P4 Terminal Kortikal Dalı' },
 
@@ -1890,24 +1976,28 @@ export const ZONE_CULPRIT_ARTERIES: Record<string, CulpritArteryInfo> = {
   tb_hippo_r: { name: 'Sağ Hipokampal Arterler (ve Anterior Koroidal Dal)', origin: 'Sağ PCA P2 İnferior Temporal / AChA Dalı' },
   tb_pca_l: { name: 'Sol İnferior Temporal & Oksipitotemporal (Fusiform) Arterler', origin: 'Sol PCA P2-P3 Bazal Dalı' },
   tb_pca_r: { name: 'Sağ İnferior Temporal & Oksipitotemporal (Fusiform) Arterler', origin: 'Sağ PCA P2-P3 Bazal Dalı' },
-  tb_mesodiencephalic: { name: 'Paramadyan Talamoperforan & Percheron Arteri (Mezensefalon Üst–Diensefalon)', origin: 'PCA P1 / Baziler Tepe Perforanı · Baziler & PCA Ana Gövdesi Açık' },
+  tb_mesodiencephalic_l: { name: 'Sol Paramadyan Talamoperforan Arter (Mezensefalon Üst–Diensefalon)', origin: 'Sol PCA P1 Perforanı · Sol PCA & Baziler Ana Gövde Açık' },
+  tb_mesodiencephalic_r: { name: 'Sağ Paramadyan Talamoperforan Arter (Mezensefalon Üst–Diensefalon)', origin: 'Sağ PCA P1 Perforanı · Sağ PCA & Baziler Ana Gövde Açık' },
 
   // 7. Midbrain
   mb_weber_l: { name: 'Sol Paramadyan Mezensefalik & Pedinküler Perforan Arterler', origin: 'Sol PCA P1 Perforan Dalları · Sol PCA Ana Gövdesi Açık' },
   mb_weber_r: { name: 'Sağ Paramadyan Mezensefalik & Pedinküler Perforan Arterler', origin: 'Sağ PCA P1 Perforan Dalları · Sağ PCA Ana Gövdesi Açık' },
   mb_benedikt_l: { name: 'Sol İnterpedinküler Paramadyan Tegmental Perforan Arterler', origin: 'Sol PCA P1 Perforan Dalları · Sol PCA Ana Gövdesi Açık' },
   mb_benedikt_r: { name: 'Sağ İnterpedinküler Paramadyan Tegmental Perforan Arterler', origin: 'Sağ PCA P1 Perforan Dalları · Sağ PCA Ana Gövdesi Açık' },
-  mb_parinaud: { name: 'Kuvadrigeminal & Posterior Medial Koroidal Arterler', origin: 'PCA P1-P2 Tektal Perforan Dalları · PCA Ana Gövdesi Açık' },
-  mb_mesodiencephalic: { name: 'Paramadyan Talamoperforan & Percheron Arteri (Mezodiensefalik Bileşke)', origin: 'PCA P1 / Baziler Tepe Perforanı · Baziler & PCA Ana Gövdesi Açık' },
+  mb_parinaud_l: { name: 'Sol Kuvadrigeminal & Posterior Medial Koroidal Arter', origin: 'Sol PCA P1-P2 Tektal Perforan Dalı · Sol PCA Ana Gövdesi Açık' },
+  mb_parinaud_r: { name: 'Sağ Kuvadrigeminal & Posterior Medial Koroidal Arter', origin: 'Sağ PCA P1-P2 Tektal Perforan Dalı · Sağ PCA Ana Gövdesi Açık' },
+  mb_mesodiencephalic_l: { name: 'Sol Paramadyan Talamoperforan Arter (Mezodiensefalik Bileşke)', origin: 'Sol PCA P1 Perforanı · Sol PCA & Baziler Ana Gövde Açık' },
+  mb_mesodiencephalic_r: { name: 'Sağ Paramadyan Talamoperforan Arter (Mezodiensefalik Bileşke)', origin: 'Sağ PCA P1 Perforanı · Sağ PCA & Baziler Ana Gövde Açık' },
   mb_sca_l: { name: 'Sol Süperior Serebellar Arter (SCA)', origin: 'Baziler Arter Distal Dalı · Baziler Ana Gövde Açık' },
   mb_sca_r: { name: 'Sağ Süperior Serebellar Arter (SCA)', origin: 'Baziler Arter Distal Dalı · Baziler Ana Gövde Açık' },
 
   // 8. Upper / Mid Pons
-  up_basilar: { name: 'Bilateral Paramadyan Pontin Perforanlar (Orta Baziler Segmental Tutulum)', origin: 'Baziler Arter Pontin Perforan Dalları · Tüm Baziler Gövde Tam Tıkalı Değil' },
-  up_ataxic_l: { name: 'Sol Paramadyan Basis Pontis Perforan Arterleri (Laküner)', origin: 'Baziler Arter Ventral Pontin Perforanı · Baziler Ana Gövde Açık' },
-  up_ataxic_r: { name: 'Sağ Paramadyan Basis Pontis Perforan Arterleri (Laküner)', origin: 'Baziler Arter Ventral Pontin Perforanı · Baziler Ana Gövde Açık' },
-  up_foville_l: { name: 'Sol Paramadyan & Kısa Sirkümferansiyel Pontin Perforan Arterler', origin: 'Baziler Arter Pontin Perforan Dalı · Baziler Ana Gövde Açık' },
-  up_foville_r: { name: 'Sağ Paramadyan & Kısa Sirkümferansiyel Pontin Perforan Arterler', origin: 'Baziler Arter Pontin Perforan Dalı · Baziler Ana Gövde Açık' },
+  up_paramedian_l: { name: 'Sol Paramadyan Pontin Perforan Arterler', origin: 'Baziler Arter Sol Paramadyan Dalı · Baziler Ana Gövde Açık' },
+  up_paramedian_r: { name: 'Sağ Paramadyan Pontin Perforan Arterler', origin: 'Baziler Arter Sağ Paramadyan Dalı · Baziler Ana Gövde Açık' },
+  up_ataxic_l: { name: 'Sol Anterolateral Basis Pontis Perforan Arterleri (Laküner)', origin: 'Baziler Arter Kısa Sirkümferansiyel / Ventral Pontin Perforanı · Baziler Ana Gövde Açık' },
+  up_ataxic_r: { name: 'Sağ Anterolateral Basis Pontis Perforan Arterleri (Laküner)', origin: 'Baziler Arter Kısa Sirkümferansiyel / Ventral Pontin Perforanı · Baziler Ana Gövde Açık' },
+  up_foville_l: { name: 'Sol Paramadyan & Kısa Sirkümferansiyel Pontin Perforan Arterler', origin: 'Baziler Arter Sol Pontin Perforan Dalı · Baziler Ana Gövde Açık' },
+  up_foville_r: { name: 'Sağ Paramadyan & Kısa Sirkümferansiyel Pontin Perforan Arterler', origin: 'Baziler Arter Sağ Pontin Perforan Dalı · Baziler Ana Gövde Açık' },
   up_sca_l: { name: 'Sol Süperior Serebellar Arter (SCA — Lateral Pontin & Serebellar Dal)', origin: 'Baziler Arter Distal Dalı · Baziler Ana Gövde Açık' },
   up_sca_r: { name: 'Sağ Süperior Serebellar Arter (SCA — Lateral Pontin & Serebellar Dal)', origin: 'Baziler Arter Distal Dalı · Baziler Ana Gövde Açık' },
 
@@ -2041,63 +2131,88 @@ const POSTERIOR_PERFORATOR_ZONE_META: Record<
     explanation:
       'Mezensefalon tegmentumunda fokal infarkt işaretlenmesi tüm Sağ PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; interpedinküler tegmental perforan dalı tıkanmıştır.',
   },
-  mb_parinaud: {
+  mb_parinaud_l: {
     focalClotT: 0.22,
     explanation:
-      'Dorsal mezensefalon (tektum) infarktı tüm PCA ana gövdesinin tıkandığı anlamına gelmez; kuvadrigeminal / posterior medial koroidal perforan dalları etkilenmiştir.',
+      'Sol dorsal mezensefalon (tektum) infarktı tüm Sol PCA ana gövdesinin tıkandığı anlamına gelmez; sol kuvadrigeminal / posterior medial koroidal perforan dalı etkilenmiştir.',
+  },
+  mb_parinaud_r: {
+    focalClotT: 0.22,
+    explanation:
+      'Sağ dorsal mezensefalon (tektum) infarktı tüm Sağ PCA ana gövdesinin tıkandığı anlamına gelmez; sağ kuvadrigeminal / posterior medial koroidal perforan dalı etkilenmiştir.',
   },
   // Thalamic PCA P1-P2 perforators
   bg_thalamus_l: {
     focalClotT: 0.34,
     explanation:
-      'İzole talamik infarkt tüm Sol PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; talamogenikülat perforan dal tıkanmıştır (oksipital korteks korunmuştur).',
+      'İzole talamik infarkt tüm Sol PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; sol talamogenikülat perforan dalı tıkanmıştır (oksipital korteks korunmuştur).',
   },
   bg_thalamus_r: {
     focalClotT: 0.34,
     explanation:
-      'İzole talamik infarkt tüm Sağ PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; talamogenikülat perforan dal tıkanmıştır (oksipital korteks korunmuştur).',
+      'İzole talamik infarkt tüm Sağ PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; sağ talamogenikülat perforan dalı tıkanmıştır (oksipital korteks korunmuştur).',
   },
   tc_thalamus_l: {
     focalClotT: 0.34,
     explanation:
-      'İzole talamik infarkt tüm Sol PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; talamogenikülat / talamoperforan dalı tıkanmıştır (oksipital korteks korunmuştur).',
+      'İzole lateral talamik infarkt tüm Sol PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; sol talamogenikülat perforan dalı tıkanmıştır (oksipital korteks korunmuştur).',
   },
   tc_thalamus_r: {
     focalClotT: 0.34,
     explanation:
-      'İzole talamik infarkt tüm Sağ PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; talamogenikülat / talamoperforan dalı tıkanmıştır (oksipital korteks korunmuştur).',
+      'İzole lateral talamik infarkt tüm Sağ PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; sağ talamogenikülat perforan dalı tıkanmıştır (oksipital korteks korunmuştur).',
   },
-  // Mesodiencephalic / Percheron perforators (basilar tip / P1)
-  tc_percheron: {
-    focalClotT: 0.95,
+  // Paramedian thalamoperforator & mesodiencephalic perforators (unilateral -> Sol/Sağ Talamoperforan; bilateral -> Percheron)
+  tc_thalamoperf_l: {
+    focalClotT: 0.14,
     explanation:
-      'Paramadyan talamus (Percheron) infarktı tüm baziler arterin veya PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; tek ortak talamoperforan (Percheron) dalı tıkanmıştır.',
+      'Tek taraflı sol paramadyan talamus infarktı Sol Talamoperforan Arter (Sol PCA P1) tıkanıklığını gösterir; her iki taraf birlikte tutulduğunda Percheron arteri düşünülür (PCA ana gövdesi açıktır).',
   },
-  tb_mesodiencephalic: {
-    focalClotT: 0.95,
+  tc_thalamoperf_r: {
+    focalClotT: 0.14,
     explanation:
-      'Mezensefalon üst–diensefalon bileşkesinde infarkt işaretlenmesi tüm baziler arterin veya PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; paramadyan talamoperforan / Percheron dalı tıkanmıştır.',
+      'Tek taraflı sağ paramadyan talamus infarktı Sağ Talamoperforan Arter (Sağ PCA P1) tıkanıklığını gösterir; her iki taraf birlikte tutulduğunda Percheron arteri düşünülür (PCA ana gövdesi açıktır).',
   },
-  mb_mesodiencephalic: {
-    focalClotT: 0.95,
+  tb_mesodiencephalic_l: {
+    focalClotT: 0.14,
     explanation:
-      'Üst mezensefalon–diensefalon bileşkesinde infarkt işaretlenmesi tüm baziler arterin veya PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; paramadyan talamoperforan / Percheron dalı tıkanmıştır.',
+      'Sol mezensefalon üst–diensefalon bileşkesi infarktı Sol Paramadyan Talamoperforan Arter (Sol PCA P1) dalı tıkanıklığıdır; bilateral tutulumda Percheron arteri değerlendirilir.',
+  },
+  tb_mesodiencephalic_r: {
+    focalClotT: 0.14,
+    explanation:
+      'Sağ mezensefalon üst–diensefalon bileşkesi infarktı Sağ Paramadyan Talamoperforan Arter (Sağ PCA P1) dalı tıkanıklığıdır; bilateral tutulumda Percheron arteri değerlendirilir.',
+  },
+  mb_mesodiencephalic_l: {
+    focalClotT: 0.14,
+    explanation:
+      'Sol üst mezensefalon–diensefalon bileşkesi infarktı Sol Paramadyan Talamoperforan Arter (Sol PCA P1) tıkanıklığıdır; bilateral tutulumda Percheron arteri değerlendirilir.',
+  },
+  mb_mesodiencephalic_r: {
+    focalClotT: 0.14,
+    explanation:
+      'Sağ üst mezensefalon–diensefalon bileşkesi infarktı Sağ Paramadyan Talamoperforan Arter (Sağ PCA P1) tıkanıklığıdır; bilateral tutulumda Percheron arteri değerlendirilir.',
   },
   // Pontine perforators (basilar artery remains patent distally)
-  up_basilar: {
+  up_paramedian_l: {
     focalClotT: 0.54,
     explanation:
-      'Ventral ponsta infarkt işaretlenmesi tüm baziler arterin (AICA, SCA ve bilateral PCA dahil) tamamen tıkandığı anlamına gelmez; bilateral paramadyan pontin perforan / orta baziler segmental tutulumdur. Tam baziler gövde oklüzyonu için ek serebellar veya PCA alanları da işaretlenmelidir.',
+      'Sol paramadyan ventral pons infarktı tüm baziler arterin tıkandığı anlamına gelmez; baziler arterin sol paramadyan pontin perforan dalı tıkanmıştır (sağ taraf da eklenirse bilateral ventral pons / Locked-in oluşur).',
+  },
+  up_paramedian_r: {
+    focalClotT: 0.54,
+    explanation:
+      'Sağ paramadyan ventral pons infarktı tüm baziler arterin tıkandığı anlamına gelmez; baziler arterin sağ paramadyan pontin perforan dalı tıkanmıştır (sol taraf da eklenirse bilateral ventral pons / Locked-in oluşur).',
   },
   up_ataxic_l: {
     focalClotT: 0.54,
     explanation:
-      'Ponsta fokal laküner infarkt işaretlenmesi tüm baziler arterin tamamen tıkandığı anlamına gelmez; sol paramadyan basis pontis perforan dalı tıkanmıştır (baziler ana gövde, AICA, SCA ve PCA açıktır).',
+      'Ponsta fokal laküner infarkt işaretlenmesi tüm baziler arterin tamamen tıkandığı anlamına gelmez; sol anterolateral basis pontis perforan dalı tıkanmıştır (baziler ana gövde, AICA, SCA ve PCA açıktır).',
   },
   up_ataxic_r: {
     focalClotT: 0.54,
     explanation:
-      'Ponsta fokal laküner infarkt işaretlenmesi tüm baziler arterin tamamen tıkandığı anlamına gelmez; sağ paramadyan basis pontis perforan dalı tıkanmıştır (baziler ana gövde, AICA, SCA ve PCA açıktır).',
+      'Ponsta fokal laküner infarkt işaretlenmesi tüm baziler arterin tamamen tıkandığı anlamına gelmez; sağ anterolateral basis pontis perforan dalı tıkanmıştır (baziler ana gövde, AICA, SCA ve PCA açıktır).',
   },
   up_foville_l: {
     focalClotT: 0.58,
@@ -2123,22 +2238,22 @@ const POSTERIOR_PERFORATOR_ZONE_META: Record<
   med_dejerine_l: {
     focalClotT: 0.72,
     explanation:
-      'Medial medullada (Dejerine) infarkt işaretlenmesi tüm sol vertebral arterin tamamen tıkandığı anlamına gelmez; anterior spinal arter (ASA) veya paramadyan bulber perforan dalı tıkanmıştır (VA ana gövde ve PICA korunmuştur).',
+      'Medial medullada (Dejerine) infarkt işaretlenmesi tüm sol vertebral arterin tamamen tıkandığı anlamına gelmez; anterior spinal arter (ASA) veya sol paramadyan bulber perforan dalı tıkanmıştır (VA ana gövde ve PICA korunmuştur).',
   },
   med_dejerine_r: {
     focalClotT: 0.72,
     explanation:
-      'Medial medullada (Dejerine) infarkt işaretlenmesi tüm sağ vertebral arterin tamamen tıkandığı anlamına gelmez; anterior spinal arter (ASA) veya paramadyan bulber perforan dalı tıkanmıştır (VA ana gövde ve PICA korunmuştur).',
+      'Medial medullada (Dejerine) infarkt işaretlenmesi tüm sağ vertebral arterin tamamen tıkandığı anlamına gelmez; anterior spinal arter (ASA) veya sağ paramadyan bulber perforan dalı tıkanmıştır (VA ana gövde ve PICA korunmuştur).',
   },
   med_babinski_l: {
     focalClotT: 0.72,
     explanation:
-      'Hemimedüller infarkt işaretlenmesi tüm sol vertebral arterin tamamen tıkandığı anlamına gelmez; V4 düzeyinde medial ve lateral bulber perforanlar etkilenmiştir (tam VA oklüzyonu için serebellar PICA alanı da eşlik etmelidir).',
+      'Hemimedüller infarkt işaretlenmesi tüm sol vertebral arterin tamamen tıkandığı anlamına gelmez; V4 düzeyinde sol medial ve lateral bulber perforanlar etkilenmiştir (tam VA oklüzyonu için serebellar PICA alanı da eşlik etmelidir).',
   },
   med_babinski_r: {
     focalClotT: 0.72,
     explanation:
-      'Hemimedüller infarkt işaretlenmesi tüm sağ vertebral arterin tamamen tıkandığı anlamına gelmez; V4 düzeyinde medial ve lateral bulber perforanlar etkilenmiştir (tam VA oklüzyonu için serebellar PICA alanı da eşlik etmelidir).',
+      'Hemimedüller infarkt işaretlenmesi tüm sağ vertebral arterin tamamen tıkandığı anlamına gelmez; V4 düzeyinde sağ medial ve lateral bulber perforanlar etkilenmiştir (tam VA oklüzyonu için serebellar PICA alanı da eşlik etmelidir).',
   },
 };
 
@@ -2158,13 +2273,19 @@ const CORTICAL_PCA_ZONE_IDS = new Set<string>([
 ]);
 
 const PERCHERON_MESODIENCEPHALIC_ZONE_IDS = new Set<string>([
-  'tc_percheron',
-  'tb_mesodiencephalic',
-  'mb_mesodiencephalic',
+  'tc_thalamoperf_l',
+  'tc_thalamoperf_r',
+  'tb_mesodiencephalic_l',
+  'tb_mesodiencephalic_r',
+  'mb_mesodiencephalic_l',
+  'mb_mesodiencephalic_r',
 ]);
 
+const DORSAL_TECTUM_ZONE_IDS = new Set<string>(['mb_parinaud_l', 'mb_parinaud_r']);
+
 const PONTINE_PERFORATOR_ZONE_IDS = new Set<string>([
-  'up_basilar',
+  'up_paramedian_l',
+  'up_paramedian_r',
   'up_ataxic_l',
   'up_ataxic_r',
   'up_foville_l',
@@ -2711,25 +2832,69 @@ export function resolveMultiZoneOcclusion(
     };
   }
 
-  // Only Percheron / Mesodiencephalic junction perforators -> NOT full basilar trunk occlusion
-  const allPercheron = zones.every(
-    (z) => PERCHERON_MESODIENCEPHALIC_ZONE_IDS.has(z.id) || z.id === 'mb_parinaud',
+  // Bilateral or unilateral Paramedian Thalamoperforator / Mesodiencephalic / Dorsal Tectum perforators -> NOT full basilar trunk occlusion
+  const allParamedianOrTectum = zones.every(
+    (z) => PERCHERON_MESODIENCEPHALIC_ZONE_IDS.has(z.id) || DORSAL_TECTUM_ZONE_IDS.has(z.id),
   );
-  if (allPercheron) {
+  if (allParamedianOrTectum) {
+    const hasLeft = zones.some((z) => z.side === 'Sol');
+    const hasRight = zones.some((z) => z.side === 'Sağ');
+    const onlyTectum = zones.every((z) => DORSAL_TECTUM_ZONE_IDS.has(z.id));
+
+    if (onlyTectum) {
+      const sidePrefix = hasLeft && hasRight ? 'Bilateral ' : hasLeft ? 'Sol ' : 'Sağ ';
+      const targetArtery: ArteryId = hasLeft && !hasRight ? 'pca_l' : !hasLeft && hasRight ? 'pca_r' : 'basilar';
+      return {
+        occludedArteryIds: [targetArtery],
+        primaryArteryId: targetArtery,
+        culpritArtery: {
+          name: `${sidePrefix}Kuvadrigeminal & Posterior Medial Koroidal Arterler (Dorsal Tektum)`,
+          origin: 'PCA P1-P2 Tektal Perforan Dalları · PCA & Baziler Ana Gövdesi Açık',
+        },
+        culpritArteryNames: { [targetArtery]: `${sidePrefix}Kuvadrigeminal / Tektal Perforanlar` },
+        syndromeId: 'parinaud_syndrome',
+        isMainTrunkUpgrade: false,
+        isPerforatorOnly: true,
+        focalClotT: targetArtery === 'basilar' ? 0.94 : 0.22,
+        trunkExplanation:
+          'Dorsal mezensefalon (tektum) perforan alanlarının tutulumu tüm baziler veya PCA ana gövdesinin tıkandığı anlamına gelmez; tektal perforan dalları etkilenmiştir.',
+      };
+    }
+
+    if (hasLeft && hasRight) {
+      return {
+        occludedArteryIds: ['basilar'],
+        primaryArteryId: 'basilar',
+        culpritArtery: {
+          name: 'Percheron Arteri (Bilateral Paramadyan Talamoperforan)',
+          origin: 'Tek PCA P1 Kaynaklı Ortak Talamoperforan · Baziler & PCA Ana Gövdesi Açık',
+        },
+        culpritArteryNames: { basilar: 'Percheron Arteri (Bilateral Talamoperforan)' },
+        syndromeId: 'top_of_basilar_syndrome',
+        isMainTrunkUpgrade: false,
+        isPerforatorOnly: true,
+        focalClotT: 0.95,
+        trunkExplanation:
+          'Her iki taraf paramadyan talamus / mezodiensefalik alanın birlikte tutulumu Percheron arteri (tek ortak talamoperforan dal) oklüzyonunu gösterir; baziler ve PCA ana gövdeleri korunmuştur.',
+      };
+    }
+
+    const sidePrefix = hasLeft ? 'Sol ' : 'Sağ ';
+    const targetArtery: ArteryId = hasLeft ? 'pca_l' : 'pca_r';
     return {
-      occludedArteryIds: ['basilar'],
-      primaryArteryId: 'basilar',
+      occludedArteryIds: [targetArtery],
+      primaryArteryId: targetArtery,
       culpritArtery: {
-        name: 'Percheron Arteri & Paramadyan Talamoperforanlar (Mezodiensefalik)',
-        origin: 'PCA P1 / Baziler Tepe Perforanları · Baziler & PCA Ana Gövdesi Açık',
+        name: `${sidePrefix}Talamoperforan Arterler (${sidePrefix}Paramadyan Talamus / Mezodiensefalon)`,
+        origin: `${sidePrefix}PCA P1 Paramadyan Perforanları · ${sidePrefix}PCA Ana Gövdesi Açık`,
       },
-      culpritArteryNames: { basilar: 'Percheron / Paramadyan Talamoperforanlar' },
+      culpritArteryNames: { [targetArtery]: `${sidePrefix}Talamoperforan Arterler` },
       syndromeId: 'top_of_basilar_syndrome',
       isMainTrunkUpgrade: false,
       isPerforatorOnly: true,
-      focalClotT: 0.95,
+      focalClotT: 0.14,
       trunkExplanation:
-        'Mezodiensefalik / paramadyan talamik perforan alanların tutulumu tüm baziler arterin veya PCA ana gövdesinin tamamen tıkandığı anlamına gelmez; distal kortikal PCA ve serebellar dallar korunmuştur.',
+        'Tek taraflı paramadyan talamus veya mezodiensefalik alan tutulumu aynı taraf PCA P1 talamoperforan arter dalına aittir; karşı taraf da tutulduğunda Percheron arteri düşünülür.',
     };
   }
 
@@ -2738,7 +2903,10 @@ export function resolveMultiZoneOcclusion(
   if (allPontinePerforators) {
     const allLeft = zones.every((z) => z.side === 'Sol');
     const allRight = zones.every((z) => z.side === 'Sağ');
-    const sidePrefix = allLeft ? 'Sol ' : allRight ? 'Sağ ' : 'Bilateral / Çoklu ';
+    const isBilateralVentral =
+      zones.some((z) => z.id === 'up_paramedian_l') &&
+      zones.some((z) => z.id === 'up_paramedian_r');
+    const sidePrefix = allLeft ? 'Sol ' : allRight ? 'Sağ ' : 'Bilateral ';
     const avgClotT =
       zones.reduce((acc, z) => acc + (POSTERIOR_PERFORATOR_ZONE_META[z.id]?.focalClotT ?? 0.5), 0) /
       zones.length;
@@ -2746,16 +2914,23 @@ export function resolveMultiZoneOcclusion(
       occludedArteryIds: ['basilar'],
       primaryArteryId: 'basilar',
       culpritArtery: {
-        name: `${sidePrefix}Paramadyan & Kısa Sirkümferansiyel Pontin Perforan Dalları`,
+        name: isBilateralVentral
+          ? 'Bilateral Paramadyan Pontin Perforanlar (Ventral Pons / Locked-in)'
+          : `${sidePrefix}Paramadyan & Kısa Sirkümferansiyel Pontin Perforan Dalları`,
         origin: 'Baziler Arter Pontin Perforanları · Baziler Ana Gövde, AICA, SCA & PCA Açık',
       },
-      culpritArteryNames: { basilar: `${sidePrefix}Pontin Perforan Dalları` },
-      syndromeId: lastZone.syndromeId,
+      culpritArteryNames: {
+        basilar: isBilateralVentral
+          ? 'Bilateral Paramadyan Pontin Perforanlar'
+          : `${sidePrefix}Pontin Perforan Dalları`,
+      },
+      syndromeId: isBilateralVentral ? 'basilar_syndrome' : lastZone.syndromeId,
       isMainTrunkUpgrade: false,
       isPerforatorOnly: true,
       focalClotT: avgClotT,
-      trunkExplanation:
-        'Yalnızca pons perforan alanlarının işaretlenmesi tüm baziler arterin tamamen tıkandığı anlamına gelmez; ilgili pontin perforan dalları etkilenmiştir (distal AICA, SCA ve PCA korunmuştur).',
+      trunkExplanation: isBilateralVentral
+        ? 'Bilateral paramadyan ventral pons tutulumu Locked-in tablosu oluşturur; ancak serebellar (AICA/SCA) veya kortikal PCA alanları işaretlenmediği sürece tüm baziler gövde tam tıkalı kabul edilmez.'
+        : 'Yalnızca pons perforan alanlarının işaretlenmesi tüm baziler arterin tamamen tıkandığı anlamına gelmez; ilgili pontin perforan dalları etkilenmiştir (distal AICA, SCA ve PCA korunmuştur).',
     };
   }
 
