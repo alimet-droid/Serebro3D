@@ -26,7 +26,7 @@ jobs:
 
       - name: Install web dependencies & build full web bundle
         run: |
-          npm install --no-audit --no-fund
+          npm install --legacy-peer-deps --no-audit --no-fund
           npm run build
 
       - name: Bundle web app offline into Android APK assets
