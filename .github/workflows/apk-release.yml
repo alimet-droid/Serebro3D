@@ -116,17 +116,14 @@ jobs:
           )
 
           if gh release view latest-apk >/dev/null 2>&1; then
-            gh release upload latest-apk SerebroVaskuler3D.apk --clobber
-            gh release edit latest-apk \
-              --title "SerebroVasküler 3D — Android APK (v2.0.${{ github.run_number }})" \
-              --notes "$RELEASE_NOTES" \
-              --latest
-          else
-            gh release create latest-apk SerebroVaskuler3D.apk \
-              --title "SerebroVasküler 3D — Android APK (v2.0.${{ github.run_number }})" \
-              --notes "$RELEASE_NOTES" \
-              --latest
+            gh release delete latest-apk --yes --cleanup-tag || true
           fi
+
+          gh release create latest-apk SerebroVaskuler3D.apk \
+            --target "${{ github.sha }}" \
+            --title "SerebroVasküler 3D — Android APK (v2.0.${{ github.run_number }})" \
+            --notes "$RELEASE_NOTES" \
+            --latest
 
       - name: Write Shareable Download Link to Action Summary
         run: |
